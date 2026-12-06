@@ -351,6 +351,16 @@ namespace LofiBoya
         void OnApplicationPause(bool paused)
         {
             if (paused || Paint == null || Level == null) return;
+            // GPU bağlamı kaybolduysa geri alma kopyaları da boş/bozuk kalır: en son kaybolan kopyaya kadar
+            // (o dahil) tüm adımlar atılır, yoksa "Geri Al" resmi siyah/bozuk bir dokuyla değiştirir.
+            for (int i = _undo.Count - 1; i >= 0; i--)
+            {
+                var rt = _undo[i].Paint;
+                if (rt == null || rt.IsCreated()) continue;
+                for (int k = 0; k <= i; k++) Release(_undo[k]);
+                _undo.RemoveRange(0, i + 1);
+                break;
+            }
             if (!Paint.Texture.IsCreated() || !Paint.Stroke.IsCreated())
             {
                 var saved = HasPaint ? SaveSystem.LoadPaint(Level.Key) : null;

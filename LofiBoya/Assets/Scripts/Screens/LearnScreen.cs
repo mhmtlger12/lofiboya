@@ -29,6 +29,7 @@ namespace LofiBoya
         string _promptVoice;
         int _lastTarget = -1;
         int _setDone;
+        int _session;   // her oyun açılışında artar: eski gecikmeli tur çağrılarını ayırt eder
         const int SetSize = 5;
         bool _locked;
         readonly List<Texture2D> _textures = new();
@@ -106,6 +107,7 @@ namespace LofiBoya
             _streak = 0;
             _roundNo = 0;
             _setDone = 0;
+            _session++;
             if (mode == Mode.Animals && _animals.Count < 3) { Popup.Toast(Loc.T("soon")); _mode = Mode.Menu; return; }
             NextRound();
         }
@@ -114,13 +116,15 @@ namespace LofiBoya
         void AdvanceRound(float delay)
         {
             _setDone++;
-            if (_setDone >= SetSize) Later(delay, ShowSetDone);
-            else Later(delay, () => { if (this != null && _mode != Mode.Menu) NextRound(); });
+            // gecikme sırasında menüye dönülüp (aynı ya da başka) bir oyun açıldıysa eski tur yeni oyuna karışmasın
+            int session = _session;
+            bool Stale() => this == null || _mode == Mode.Menu || session != _session;
+            if (_setDone >= SetSize) Later(delay, () => { if (!Stale()) ShowSetDone(); });
+            else Later(delay, () => { if (!Stale()) NextRound(); });
         }
 
         void ShowSetDone()
         {
-            if (this == null || _mode == Mode.Menu) return;
             _setDone = 0;
             ClearArea();
             Sfx.Win();

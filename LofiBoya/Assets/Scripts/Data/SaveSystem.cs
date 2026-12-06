@@ -366,6 +366,19 @@ namespace LofiBoya
             set { PlayerPrefs.SetInt("leftHanded", value ? 1 : 0); PlayerPrefs.Save(); }
         }
 
+        /// <summary>Kar yağışı süsü. Ebeveyn hiç seçmediyse kış aylarında (Aralık–Şubat) kendiliğinden açık.</summary>
+        public static bool SnowOn
+        {
+            get
+            {
+                int v = PlayerPrefs.GetInt("snow", -1);
+                if (v >= 0) return v == 1;
+                int m = DateTime.Now.Month;
+                return m == 12 || m <= 2;
+            }
+            set { PlayerPrefs.SetInt("snow", value ? 1 : 0); PlayerPrefs.Save(); }
+        }
+
         /// <summary>Sınıf modu: ortak tablette yıldız/seri bildirimlerini ve dış galeriye fotoğraf kaydını gizler.</summary>
         public static bool ClassroomMode
         {
@@ -386,6 +399,13 @@ namespace LofiBoya
                 }
             }
             catch (Exception e) { Debug.LogWarning("Kayıtlar silinemedi: " + e.Message); }
+            // Galeriye kaydedilemeyen resimlerin düştüğü yerel klasör (PhotoSaver) de çocuk çizimidir
+            try
+            {
+                var local = Path.Combine(Application.persistentDataPath, PhotoSaver.LocalFolder);
+                if (Directory.Exists(local)) Directory.Delete(local, true);
+            }
+            catch (Exception e) { Debug.LogWarning("Yerel resimler silinemedi: " + e.Message); }
 
             // Dil ve erişilebilirlik tercihlerini koru; çocuk kullanım verilerini tamamen temizle
             string keepLang = PlayerPrefs.GetString("lang", "auto");
@@ -401,6 +421,7 @@ namespace LofiBoya
             int keepAge = PlayerPrefs.GetInt("ageBand", 0);
             bool hadAge = PlayerPrefs.HasKey("ageBand");
             int keepClass = PlayerPrefs.GetInt("classroomMode", 0);
+            int keepSnow = PlayerPrefs.GetInt("snow", -1);
 
             PlayerPrefs.DeleteAll();
             PlayerPrefs.SetString("lang", keepLang);
@@ -415,6 +436,7 @@ namespace LofiBoya
             PlayerPrefs.SetInt("breakMin", keepBreak);
             if (hadAge) PlayerPrefs.SetInt("ageBand", keepAge);
             PlayerPrefs.SetInt("classroomMode", keepClass);
+            if (keepSnow >= 0) PlayerPrefs.SetInt("snow", keepSnow);
             PlayerPrefs.Save();
         }
 

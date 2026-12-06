@@ -15,8 +15,8 @@ namespace LofiBoya
         public static readonly Color TextSoft = Hex("76648A");
         public static readonly Color Accent = Hex("FF9EAA");
         public static readonly Color AccentDark = Hex("F07C8C");
-        // üstünde beyaz yazı olan butonlar: WCAG AA normal metin dahil en az 4.5:1 kontrast (#D14D67 ≈ 4.52:1)
-        public static readonly Color AccentButton = Hex("D14D67");
+        // üstünde beyaz yazı olan butonlar: WCAG AA normal metin dahil en az 4.5:1 kontrast (#C9445F ≈ 4.69:1)
+        public static readonly Color AccentButton = Hex("C9445F");
         public static readonly Color Lavender = Hex("C3B5F0");
         public static readonly Color Mint = Hex("A8E6CF");
         public static readonly Color Sky = Hex("A9D6F5");

@@ -152,6 +152,7 @@ namespace LofiBoya
             Toggle(content, ref y, Loc.T("music"), () => SaveSystem.MusicOn, v => { SaveSystem.MusicOn = v; Sfx.ApplySettings(); });
             Toggle(content, ref y, Loc.T("sound"), () => SaveSystem.SoundOn, v => SaveSystem.SoundOn = v);
             Toggle(content, ref y, Loc.T("haptics"), () => Haptics.Enabled, v => { Haptics.Enabled = v; Haptics.Light(); });
+            Toggle(content, ref y, Loc.T("snow"), () => SaveSystem.SnowOn, v => SaveSystem.SnowOn = v);
             Toggle(content, ref y, Loc.T("classroom_mode"), () => SaveSystem.ClassroomMode, v => SaveSystem.ClassroomMode = v);
 
             // mola hatırlatıcısı: kapalı / 10 / 20 / 30 / 45 dk

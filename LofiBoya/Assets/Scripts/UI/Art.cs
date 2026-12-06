@@ -34,6 +34,25 @@ namespace LofiBoya
         public static Sprite Download => _download != null ? _download : (_download = Icon(DownloadSdf));
         /// <summary>Sihirli değnek (sihirli boya düğmesi).</summary>
         public static Sprite Magic => _magic != null ? _magic : (_magic = Icon(MagicSdf));
+        static Sprite _snowflake;
+        /// <summary>Altı kollu, uçları yuvarlak tatlı kar tanesi (kar yağışı).</summary>
+        public static Sprite Snowflake => _snowflake != null ? _snowflake : (_snowflake = Icon(SnowflakeSdf));
+
+        static float SnowflakeSdf(Vector2 p)
+        {
+            float d = p.magnitude - 0.17f;   // ortadaki göbek
+            for (int k = 0; k < 6; k++)
+            {
+                float a = k * 60f * Mathf.Deg2Rad + Mathf.PI * 0.5f;
+                var dir = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
+                d = Mathf.Min(d, Capsule(p, Vector2.zero, dir * 0.74f, 0.075f));          // kol
+                d = Mathf.Min(d, (p - dir * 0.8f).magnitude - 0.11f);                     // yuvarlak uç
+                var mid = dir * 0.44f;                                                       // iki küçük dal
+                d = Mathf.Min(d, Capsule(p, mid, mid + Rotate(dir, 48f) * 0.24f, 0.058f));
+                d = Mathf.Min(d, Capsule(p, mid, mid + Rotate(dir, -48f) * 0.24f, 0.058f));
+            }
+            return d;
+        }
 
         /// <summary>Damga seçenekleri (sıra kayıtta önemli değil).</summary>
         public static Sprite[] Stamps => new[] { Heart, Star5, Flower, Balloon, CloudShape };

@@ -13,6 +13,9 @@ namespace LofiBoya
     /// </summary>
     public static class PhotoSaver
     {
+        /// <summary>Galeriye kaydedilemeyince resimlerin düştüğü uygulama içi klasör (veri sıfırlamada silinir).</summary>
+        public const string LocalFolder = "Resimlerim";
+
 #if UNITY_IOS && !UNITY_EDITOR
         [DllImport("__Internal")] static extern void LofiBoya_SaveImageToPhotos(string path);
 #endif
@@ -60,7 +63,7 @@ namespace LofiBoya
 #endif
             try
             {
-                var dir = Path.Combine(Application.persistentDataPath, "Resimlerim");
+                var dir = Path.Combine(Application.persistentDataPath, LocalFolder);
                 Directory.CreateDirectory(dir);
                 File.WriteAllBytes(Path.Combine(dir, file), png);
 #if UNITY_EDITOR

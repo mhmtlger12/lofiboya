@@ -45,6 +45,8 @@ namespace LofiBoya
         public float CanvasWidth => SafeRoot != null && SafeRoot.rect.width > 0 ? SafeRoot.rect.width
             : Canvas != null ? ((RectTransform)Canvas.transform).rect.width : 1080f;
         GameObject _current;
+        /// <summary>Şu an açık ekran (kar yağışı gibi süslerin hangi ekranda görüneceğine karar vermek için).</summary>
+        public GameObject CurrentScreen => _current;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
@@ -137,10 +139,13 @@ namespace LofiBoya
             decor.gameObject.AddComponent<BackgroundDecor>();
             Application.quitting += SaveSystem.WaitAll;   // kapanırken arka planda yazılan kayıtlar yarım kalmasın
             UIKit.SubCanvas(decor, false);   // süzülen baloncuklar her kare tüm ekranı yeniden kurdurmasın
+            Snowfall.Create(go.transform, false);   // ekranların arkasında kar (ayar kapalıyken görünmez)
 
             SafeRoot = UIKit.Node("Safe", go.transform).Stretch();
             SafeRoot.gameObject.AddComponent<SafeArea>();
             _screens = UIKit.Node("Screens", SafeRoot).Stretch();
+            // ana ekran ve menülerde kar ekranın önünde de yağar (dokunuşu engellemez); açılan pencereler üstünde kalır
+            Snowfall.Create(SafeRoot, true);
         }
 
         void Update()

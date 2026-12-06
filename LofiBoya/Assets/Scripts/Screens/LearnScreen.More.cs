@@ -319,12 +319,12 @@ namespace LofiBoya
             // Her seçenek için görsel emoji ipucu (1. sınıf okuyucuları için de görsel destek)
             static string ActionEmoji(int qIdx, int opt) => (qIdx, opt) switch
             {
-                (0, 0) => "nature/wind_face", (0, 1) => "face/angry_face", (0, 2) => "play/teddy_bear",
-                (1, 0) => "face/smiling_face_with_open_hands", (1, 1) => "face/grinning_squinting_face", (1, 2) => "symbol/right_arrow",
+                (0, 0) => "place/wind_face", (0, 1) => "face/angry_face", (0, 2) => "play/teddy_bear",
+                (1, 0) => "face/hugging_face", (1, 1) => "face/grinning_squinting_face", (1, 2) => "symbol/right_arrow",
                 (2, 0) => "people/woman", (2, 1) => "face/shushing_face", (2, 2) => "face/fearful_face",
                 (3, 0) => "people/handshake", (3, 1) => "face/angry_face", (3, 2) => "face/pouting_face",
                 (4, 0) => "face/red_heart", (4, 1) => "face/grinning_face", (4, 2) => "face/zipper-mouth_face",
-                (5, 0) => "people/waving_hand", (5, 1) => "face/grinning_squinting_face", _ => "symbol/cross_mark",
+                (5, 0) => "people/waving_hand", (5, 1) => "face/grinning_squinting_face", _ => "people/person_walking",   // kırmızı çarpı yok: cezalandırıcı simge kullanılmaz
             };
             for (int i = 0; i < opts.Count; i++)
             {
