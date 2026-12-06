@@ -17,7 +17,7 @@ namespace LofiBoya
         public const string LocalFolder = "Resimlerim";
 
 #if UNITY_IOS && !UNITY_EDITOR
-        [DllImport("__Internal")] static extern void LofiBoya_SaveImageToPhotos(string path);
+        [DllImport("__Internal")] static extern int LofiBoya_SaveImageToPhotos(string path);
 #endif
         /// <returns>Kullanıcıya gösterilecek kısa mesaj.</returns>
         public static string Save(Texture2D image, string title)
@@ -56,8 +56,9 @@ namespace LofiBoya
             {
                 var tmp = Path.Combine(Application.temporaryCachePath, file);
                 File.WriteAllBytes(tmp, png);
-                LofiBoya_SaveImageToPhotos(tmp);
-                return Loc.T("saved_gallery");
+                // izin reddedildiyse/kısıtlıysa galeriye kaydedildi denmez: aşağıdaki yerel kayda düşer
+                if (LofiBoya_SaveImageToPhotos(tmp) == 1) return Loc.T("saved_gallery");
+                Debug.LogWarning("iOS: Fotoğraflar izni yok, resim uygulama içine kaydediliyor.");
             }
             catch (Exception e) { Debug.LogWarning("iOS Galeriye kaydedilemedi: " + e.Message); }
 #endif

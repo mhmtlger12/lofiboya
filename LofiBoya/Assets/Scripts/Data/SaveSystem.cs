@@ -422,6 +422,8 @@ namespace LofiBoya
             bool hadAge = PlayerPrefs.HasKey("ageBand");
             int keepClass = PlayerPrefs.GetInt("classroomMode", 0);
             int keepSnow = PlayerPrefs.GetInt("snow", -1);
+            int keepTrack = PlayerPrefs.GetInt("track", 0);
+            int keepHush = PlayerPrefs.GetInt("musicHush", 0);
 
             PlayerPrefs.DeleteAll();
             PlayerPrefs.SetString("lang", keepLang);
@@ -437,6 +439,8 @@ namespace LofiBoya
             if (hadAge) PlayerPrefs.SetInt("ageBand", keepAge);
             PlayerPrefs.SetInt("classroomMode", keepClass);
             if (keepSnow >= 0) PlayerPrefs.SetInt("snow", keepSnow);
+            PlayerPrefs.SetInt("track", keepTrack);
+            PlayerPrefs.SetInt("musicHush", keepHush);
             PlayerPrefs.Save();
         }
 

@@ -561,7 +561,13 @@ namespace LofiBoya
             // Kova/Damga modunda küçük kaymalar dokunuşu yutmasın; yalnızca yakınlaştırılmışken ya da sağ tıkla kaydır.
             bool canPan = _panOnly || _zoom > 1.01f;
             float slop = Screen.dpi > 0 ? Screen.dpi * 0.09f : 22f;
-            if (canPan && !_moved && Vector2.Distance(p, _startPos) > slop) _moved = true;
+            // 1×'te bile ~1 cm'den uzun sürükleme bilinçli bir kaydırmadır: parmağın kalktığı yere boya dökülmesin
+            float cancel = Screen.dpi > 0 ? Screen.dpi * 0.4f : 100f;
+            if (!_moved)
+            {
+                float dist = Vector2.Distance(p, _startPos);
+                if ((canPan && dist > slop) || dist > cancel) _moved = true;
+            }
             if (_moved && (Tool == Tool.Fill || Tool == Tool.Stamp || _panOnly)) Pan(p - _lastPos);
             _lastPos = p;
         }
