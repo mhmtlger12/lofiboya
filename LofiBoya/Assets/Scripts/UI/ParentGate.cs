@@ -107,12 +107,15 @@ namespace LofiBoya
             for (int i = 0; i < opts.Length; i++)
             {
                 var (min, label, bg) = opts[i];
-                var b = UIKit.Button(card.transform, label, bg, Theme.Text, 44, () =>
+                void Choose()
                 {
                     SaveSystem.BreakMinutes = min;
                     BreakTimer.ResetCounter();
                     close();
-                });
+                }
+                // "Kapalı" ekran süresi korumasını kaldırır: tableti eline alan çocuk yanlışlıkla seçmesin diye
+                // ebeveyn kilidinin arkasında (kilit geçilemezse bu pencere açık kalır, başka seçenek seçilebilir)
+                var b = UIKit.Button(card.transform, label, bg, Theme.Text, 44, () => { if (min > 0) Choose(); else Show(Choose); });
                 var rt = (RectTransform)b.transform;
                 rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 1);
                 rt.sizeDelta = new Vector2(680, 140);

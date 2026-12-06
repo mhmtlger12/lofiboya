@@ -1307,6 +1307,7 @@ namespace LofiBoya
             if (cols != null && filled != null)
                 for (int i = 0; i < cols.Length && i < filled.Length; i++)
                     if (filled[i]) used.Add((cols[i].r << 16) | (cols[i].g << 8) | cols[i].b);
+            used.UnionWith(_canvas.PencilColors);   // kalemle boyayan çocuğun renkleri de sayılır
             float minutes = (Time.unscaledTime - _openedAt) / 60f;
             string key = used.Count >= 6 ? "praise_colors" : _level.Count >= 60 ? "praise_patient" : minutes >= 4f ? "praise_focus" : "praise_own";
             return Loc.T(key);

@@ -64,7 +64,7 @@ namespace LofiBoya
             float top = 390;
             if (Emoji.Available)
             {
-                var world = UIKit.Button(root, Loc.T("world"), Theme.Hex("C9E6FF"), Theme.Text, 50, () => App.I.ShowStickerWorld());
+                var world = UIKit.Button(root, Loc.T("world"), Theme.Hex("C9E6FF"), Theme.Text, 50, () => App.I.ShowStickerWorld(App.I.ShowStickers));
                 var wrt = (RectTransform)world.transform;
                 wrt.Band(true, 130, 385, 60);
                 var wt = UIKit.ButtonText(world);

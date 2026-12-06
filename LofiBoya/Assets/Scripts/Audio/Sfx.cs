@@ -24,6 +24,16 @@ namespace LofiBoya
         class Track { public string name; public AudioClip clip; public LofiMusic gen; public int preset = -1; }
         readonly List<Track> _tracks = new();
         int _track;
+        float _musicBase = 1f;
+
+        /// <summary>Mola ekranı açıkken müzik usulca kısılır (çocuk tableti bırakabilsin), mola bitince yavaşça geri gelir.</summary>
+        void Update()
+        {
+            if (_music == null) return;
+            float target = BreakTimer.Active ? 0f : _musicBase;
+            if (!Mathf.Approximately(_music.volume, target))
+                _music.volume = Mathf.MoveTowards(_music.volume, target, Time.unscaledDeltaTime * _musicBase / (BreakTimer.Active ? 1.5f : 2.5f));
+        }
 
         void Setup()
         {
@@ -208,7 +218,8 @@ namespace LofiBoya
             t.gen?.Restart();
             _music.Stop();
             _music.clip = t.clip;
-            _music.volume = t.gen != null ? 1f : 0.5f;
+            _musicBase = t.gen != null ? 1f : 0.5f;
+            _music.volume = BreakTimer.Active ? 0f : _musicBase;
             if (play && SaveSystem.MusicPlaying) _music.Play();
         }
 

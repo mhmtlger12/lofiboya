@@ -28,17 +28,24 @@ namespace LofiBoya
         RectTransform _screens;
         CanvasScaler _scaler;
         Vector2Int _lastScreen;
+        Rect _lastSafe;
 
         /// <summary>
-        /// Tasarım 1080x1920 (9:16). Ekran bundan uzunsa genişliğe, kısaysa (tablet, 16:10, 4:3) yüksekliğe
-        /// eşleriz: böylece kullanılabilir alan her zaman en az 1080 geniş ve 1920 yüksek olur, öğeler üst üste binmez.
-        /// Ekran boyutu değişince (döndürme, katlanabilir telefon, simülatörde cihaz değişimi) yeniden hesaplanır.
+        /// Tasarım 1080x1920 (9:16). Ölçek, ham ekrana göre değil içeriğin gerçekten durduğu güvenli alan sütununa
+        /// (SafeRoot) göre seçilir: sütun her zaman en az 1080 geniş ve 1920 yüksek olur, öğeler üst üste binmez.
+        /// (Eskiden ham ekran oranına bakılıyordu; çentikli ya da sistem çubuklu 16:9 telefonda güvenli alan
+        /// 1920'nin altına düşüyor, Öğren oyunlarında soru bandı oyun alanına biniyordu.)
+        /// Ekran ya da güvenli alan değişince (döndürme, katlanabilir telefon, simülatörde cihaz değişimi) yeniden hesaplanır.
         /// </summary>
         void ApplyScale()
         {
-            if (_scaler == null || Screen.width <= 0) return;
+            if (_scaler == null || Screen.width <= 0 || Screen.height <= 0) return;
             _lastScreen = new Vector2Int(Screen.width, Screen.height);
-            _scaler.matchWidthOrHeight = (float)Screen.height / Screen.width >= 1920f / 1080f ? 0f : 1f;
+            _lastSafe = Screen.safeArea;
+            var sa = _lastSafe;
+            if (sa.width <= 0 || sa.height <= 0) sa = new Rect(0, 0, Screen.width, Screen.height);
+            float colW = Mathf.Min(sa.width, sa.height * SafeArea.MaxAspect);   // SafeArea'nın kurduğu sütunla aynı
+            _scaler.scaleFactor = Mathf.Max(0.01f, Mathf.Min(colW / 1080f, sa.height / 1920f));
         }
 
         /// <summary>İçerik alanının (güvenli alan sütunu) genişliği: tablette 1080'den büyük olur.</summary>
@@ -122,9 +129,7 @@ namespace LofiBoya
             Canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             Canvas.pixelPerfect = false;
             var scaler = go.AddComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1080, 1920);
-            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;   // ölçek ApplyScale'de güvenli alandan hesaplanır
             _scaler = scaler;
             ApplyScale();
             scaler.referencePixelsPerUnit = 100;
@@ -150,7 +155,7 @@ namespace LofiBoya
 
         void Update()
         {
-            if (Screen.width != _lastScreen.x || Screen.height != _lastScreen.y) ApplyScale();
+            if (Screen.width != _lastScreen.x || Screen.height != _lastScreen.y || Screen.safeArea != _lastSafe) ApplyScale();
 #if ENABLE_INPUT_SYSTEM
             var kb = Keyboard.current;
             if (kb != null && kb.escapeKey.wasPressedThisFrame) Back();
@@ -202,6 +207,7 @@ namespace LofiBoya
         public void ShowAlbum() => Show<AlbumScreen>();
         public void ShowLibrary() => Show<LibraryScreen>();
         public void ShowBook(string id) => Show<BookScreen>(s => s.BookId = id);
-        public void ShowStickerWorld() => Show<StickerWorldScreen>();
+        /// <summary>Çıkartma Dünyası; <paramref name="back"/> geri tuşunun döneceği ekran (yoksa ana menü).</summary>
+        public void ShowStickerWorld(Action back = null) => Show<StickerWorldScreen>(s => s.BackTo = back);
     }
 }

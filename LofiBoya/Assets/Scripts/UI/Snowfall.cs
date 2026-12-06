@@ -37,6 +37,13 @@ namespace LofiBoya
                 || cur.GetComponent<StickerScreen>() != null;
         }
 
+        /// <summary>Şu anki ekran arka planı tamamen örtüyor mu (Öğren menüsü)? Örtülüyken arkadaki kar boşuna çalışmaz.</summary>
+        static bool BackHiddenHere()
+        {
+            var cur = App.I != null ? App.I.CurrentScreen : null;
+            return cur != null && cur.TryGetComponent<LearnScreen>(out var learn) && learn.CoversBackground;
+        }
+
         readonly List<Flake> _flakes = new();
         readonly List<(RectTransform rt, float from, float to)> _ground = new();
         RectTransform _rt;
@@ -152,6 +159,7 @@ namespace LofiBoya
             {
                 _cg.alpha = Mathf.MoveTowards(_cg.alpha, on ? 1f : 0f, dt / 0.8f);
                 if (!on && _cg.alpha <= 0f) return;   // kapalıyken hiç çalışmaz
+                if (BackHiddenHere()) return;          // ekran tamamen örtülü: taneler yerinde bekler, menüden çıkınca sürer
                 float g = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(_age / GroundSeconds));
                 foreach (var (rt, from, to) in _ground) rt.anchoredPosition = new Vector2(0, Mathf.Lerp(from, to, g));
             }

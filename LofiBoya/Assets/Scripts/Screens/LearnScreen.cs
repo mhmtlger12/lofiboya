@@ -22,6 +22,8 @@ namespace LofiBoya
         enum Mode { Menu, Colors, Animals, Shapes, Count, Feelings, Trace, Letters, Patterns, Memory, Opposites, Sequence, Shadows, Seasons, Sort }
 
         Mode _mode = Mode.Menu;
+        /// <summary>Oyun menüsü açık: menü görseli tüm ekranı örter (arkadaki kar duraklatılabilir).</summary>
+        public bool CoversBackground => _mode == Mode.Menu;
         RectTransform _root, _area;
         Transform _back;
         Text _prompt, _starText;
@@ -194,7 +196,7 @@ namespace LofiBoya
             else if (_mode == Mode.Count) CountDispatch();
             else if (_mode == Mode.Feelings) { int k = r % (SaveSystem.AgeBand < 2 ? 2 : 3); if (k == 0) FeelingsRound(); else if (k == 1) SituationRound(); else ActionRound(); }
             else if (_mode == Mode.Trace) TraceRound(SaveSystem.AgeBand < 2 ? (r % 2 == 0 ? 2 : 0) : (TraceBoard.HasLetters && r % 2 == 1 ? 1 : 0));
-            else if (_mode == Mode.Letters) { if (SaveSystem.AgeBand == 0 || r % 2 == 0) LetterMatchRound(); else FirstLetterRound(); }
+            else if (_mode == Mode.Letters) { if (SaveSystem.AgeBand < 2 || r % 2 == 0) LetterMatchRound(); else FirstLetterRound(); }   // okul öncesinde baş harf (grafem) sorulmaz: MEB okul öncesi programında harf öğretimi yok
             else if (_mode == Mode.Patterns) PatternRound();
             else if (_mode == Mode.Memory) MemoryRound();
             else if (_mode == Mode.Opposites) OppositeRound();

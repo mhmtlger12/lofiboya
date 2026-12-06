@@ -32,6 +32,8 @@ namespace LofiBoya
         public bool[] Brushed { get; private set; }
         public PaintLayer Paint { get; private set; }
         public Color CurrentColor = Color.white;
+        /// <summary>Bu oturumda kalemle kullanılan renkler (RGB): övgü, kalemle boyayan çocuğun renk çeşitliliğini de görsün.</summary>
+        public readonly HashSet<int> PencilColors = new HashSet<int>();
         public Tool Tool = Tool.Fill;
         public int BrushSize = 1;
         /// <summary>Kova için sihirli boya stili (MagicPaint).</summary>
@@ -1074,7 +1076,13 @@ namespace LofiBoya
             _strokeUndo.WasStamped = _stamped;
             Paint.Commit(CurrentColor, Tool == Tool.Eraser);
             MatF(IdStrokeMode, 0);
-            if (Tool == Tool.Pencil) { ApplyCoverage(); _stamped = true; }
+            if (Tool == Tool.Pencil)
+            {
+                ApplyCoverage();
+                _stamped = true;
+                Color32 pc = CurrentColor;
+                PencilColors.Add((pc.r << 16) | (pc.g << 8) | pc.b);
+            }
             else if (Tool == Tool.Eraser) ApplyErase();
             PushUndo(_strokeUndo);
             _strokeUndo = null;

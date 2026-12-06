@@ -10,7 +10,8 @@ namespace LofiBoya
     /// <summary>
     /// Çıkartma Dünyası: çocuk bir manzara seçer (hikaye kitaplarıyla aynı kodla çizilen çayır, deniz altı, kar,
     /// gece, ev…) ve 1400'den fazla emojiyi (meyve, hayvan, taşıt, insan, eşya…) sahneye yapıştırır.
-    /// Dokun: ekle • Sürükle: taşı • Seçiliyken: büyüt, küçült, çevir, kaldır • Sahne dışına sürükle: kaldır.
+    /// Dokun: ekle • Sürükle: taşı • Seçiliyken: büyüt, küçült, çevir, kaldır (son kaldırılan geri alınabilir).
+    /// Sahne dışına sürüklenen çıkartma silinmez, sahnenin içine geri kayar.
     /// Sahne kendiliğinden saklanır (geri gelince kaldığı yerden), istenirse galeriye fotoğraf olarak kaydedilir.
     /// </summary>
     public class StickerWorldScreen : MonoBehaviour, IScreen
@@ -34,6 +35,11 @@ namespace LofiBoya
         readonly List<Image> _tabFaces = new();
         Sticker _selected;
         bool _capturing;
+        SavedSticker _lastRemoved;   // "geri al" ile geri gelecek son kaldırılan çıkartma
+        RectTransform _undoBtn;
+
+        /// <summary>Geri tuşunun döneceği ekran (Öğren menüsü ya da Çıkartmalar); yoksa ana menü.</summary>
+        public Action BackTo;
 
         const float StickerSize = 220f;
 
@@ -66,6 +72,13 @@ namespace LofiBoya
             bgHit.transition = Selectable.Transition.None;
             bgHit.onClick.AddListener(() => Select(null));
             _layer = UIKit.Node("Stickers", _scene).Stretch();
+
+            // son kaldırılan çıkartmayı geri getiren düğme: yalnızca geri alınacak bir şey varken görünür
+            var undo = UIKit.IconButton(frame.transform, Art.UndoIcon, Theme.Card, Theme.Text, 110, UndoRemove, 0.6f, true, 10f);
+            _undoBtn = (RectTransform)undo.transform;
+            _undoBtn.Place(new Vector2(1, 1), new Vector2(-78, -78), new Vector2(110, 110));
+            A11y.Label(undo, Loc.T("a11y_undo"));
+            _undoBtn.gameObject.SetActive(false);
 
             _hint = UIKit.Node("Hint", _scene).Stretch(60, 0, 60, 0);
             var hintCard = UIKit.Card(_hint, "Card", Color.white.WithAlpha(0.85f), 0.6f, 4f);
@@ -316,8 +329,48 @@ namespace LofiBoya
         {
             if (_selected == null) return;
             var s = _selected;
+            var rt = (RectTransform)s.transform;
+            _lastRemoved = new SavedSticker { id = s.Id, x = rt.anchoredPosition.x, y = rt.anchoredPosition.y, s = s.Scale, r = rt.localEulerAngles.z, f = s.Flip };
             Select(null);
             Poof(s);
+            ShowUndo(true);
+        }
+
+        /// <summary>Son kaldırılan çıkartmayı aynı yerine, aynı boy ve yönle geri koyar.</summary>
+        void UndoRemove()
+        {
+            var it = _lastRemoved;
+            _lastRemoved = null;
+            ShowUndo(false);
+            if (it == null) return;
+            if (LiveCount() >= MaxStickers) { Sfx.Wrong(); Popup.Toast(Loc.T("world_full")); return; }
+            var s = Add(it.id, it.x, it.y, it.s, it.r, it.f, true);
+            if (s == null) return;
+            Sfx.Pop();
+            Haptics.Light();
+            Select(s);
+            UpdateHint();
+            Save();
+        }
+
+        void ShowUndo(bool on)
+        {
+            if (_undoBtn == null) return;
+            bool was = _undoBtn.gameObject.activeSelf;
+            _undoBtn.gameObject.SetActive(on);
+            if (on && !was) { _undoBtn.SetAsLastSibling(); Tween.Pop(_undoBtn, 0f, 0.25f); }
+        }
+
+        /// <summary>Sahnenin dışına bırakılan çıkartma silinmez: ortası sahnenin içinde kalacak şekilde yumuşakça geri kayar.</summary>
+        internal void SpringBack(RectTransform rt)
+        {
+            var r = _scene.rect;
+            var from = rt.anchoredPosition;
+            var to = new Vector2(Mathf.Clamp(from.x, -r.width * 0.5f + 40f, r.width * 0.5f - 40f),
+                                 Mathf.Clamp(from.y, -r.height * 0.5f + 40f, r.height * 0.5f - 40f));
+            Sfx.Tap();
+            if (Motion.Reduced) { rt.anchoredPosition = to; Save(); return; }
+            Tween.To(rt, 0.25f, k => { if (rt != null) rt.anchoredPosition = Vector2.Lerp(from, to, k); }, Tween.OutCubic, 0f, Save);
         }
 
         /// <summary>Çıkartma küçülüp kaybolur.</summary>
@@ -351,6 +404,8 @@ namespace LofiBoya
             Popup.Confirm(Loc.T("world_clear_q"), Loc.T("world_clear_msg"), Loc.T("clear_yes"), Loc.T("clear_no"), true, () =>
             {
                 Select(null);
+                _lastRemoved = null;
+                ShowUndo(false);
                 // hemen ayır ve kaydet: eskiden kayıt 0.05 sn sonraydı, arada geri tuşu silinenleri geri yazıyordu
                 for (int i = _layer.childCount - 1; i >= 0; i--)
                 {
@@ -458,7 +513,7 @@ namespace LofiBoya
 
         public bool OnBack()
         {
-            App.I.ShowWelcome();
+            if (BackTo != null) BackTo(); else App.I.ShowWelcome();
             return true;
         }
 
@@ -523,7 +578,7 @@ namespace LofiBoya
             {
                 if (!enabled) return;
                 Apply();
-                if (Owner.Outside((RectTransform)transform)) { Owner.Poof(this); return; }
+                if (Owner.Outside((RectTransform)transform)) { Owner.SpringBack((RectTransform)transform); return; }
                 Sfx.Tap();
                 Owner.Save();
             }

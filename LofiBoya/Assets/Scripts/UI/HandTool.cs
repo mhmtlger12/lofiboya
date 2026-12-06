@@ -233,7 +233,8 @@ namespace LofiBoya
             _shadowImg.color = Theme.Text.WithAlpha(Mathf.Lerp(0.10f, 0.2f, _press));
 
             _eraser.localRotation = Quaternion.Euler(0, 0, _tilt * 0.7f + (down ? Mathf.Sin(Time.unscaledTime * 30f) * 4f : 0f));
-            _eraser.localScale = Vector3.one * (1f - 0.06f * _press);
+            float es = 1f - 0.06f * _press;
+            _eraser.localScale = new Vector3(SaveSystem.LeftHanded ? -es : es, es, 1);   // solakta silgi ve onu tutan el de aynalanır
         }
 
         /// <summary>Kova modunda dokunulan yere küçük bir kova eğilip boya döker.</summary>
