@@ -227,6 +227,31 @@ namespace LofiBoya
             return (row[i], row[i + 1]);
         }
 
+        /// <summary>Anahtar tabloda varsa geçerli dildeki adını verir (Word'ün aksine bulunamayınca false döner).</summary>
+        public static bool TryWord(string key, out string name)
+        {
+            if (_words == null) Parse();
+            name = null;
+            if (key == null || !_words.TryGetValue(key, out var row)) return false;
+            int i = Loc.Index * 2;
+            if (i + 1 >= row.Length) i = 0;
+            name = row[i];
+            return !string.IsNullOrEmpty(name);
+        }
+
+        /// <summary>
+        /// Emoji kimliğinin (ör. "animal/rabbit") okunabilir adı: tabloda varsa çevirisi, İngilizcede kimliğin kendisi.
+        /// Bulunamazsa null (TalkBack için).
+        /// </summary>
+        public static string EmojiName(string emojiId)
+        {
+            if (string.IsNullOrEmpty(emojiId)) return null;
+            string shortId = emojiId.Substring(emojiId.IndexOf('/') + 1);
+            if (TryWord(Key(shortId) ?? shortId, out var n)) return n;
+            if (Loc.Lang == "en") return shortId.Replace('_', ' ').Replace('-', ' ');
+            return null;
+        }
+
         static void Parse()
         {
             _words = new Dictionary<string, string[]>();

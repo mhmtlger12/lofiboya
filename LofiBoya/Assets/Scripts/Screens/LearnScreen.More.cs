@@ -715,6 +715,20 @@ namespace LofiBoya
             for (int p = 0; p < pairs; p++) { kinds.Add(p); kinds.Add(p); }
             Shuffle(kinds);
 
+            // TalkBack: emoji kartlarının adı; adı yoksa ya da iki farklı nesne aynı adı alıyorsa harf (A, B, C...)
+            string[] memNames = null;
+            if (deck != null)
+            {
+                memNames = new string[pairs];
+                for (int k = 0; k < pairs; k++) memNames[k] = Names.EmojiName(deck[k]);
+                for (int k = 0; k < pairs; k++)
+                {
+                    bool dup = false;
+                    for (int j = 0; j < pairs; j++) if (j != k && memNames[j] != null && memNames[j] == memNames[k]) dup = true;
+                    if (memNames[k] == null || dup) memNames[k] = ((char)('A' + k)).ToString();
+                }
+            }
+
             float cw = cols == 3 ? 280 : 220, ch = rows == 3 ? 270 : 320, gx = 20, gy = 26;
             float w = cols * cw + (cols - 1) * gx, h = rows * ch + (rows - 1) * gy;
             for (int i = 0; i < kinds.Count; i++)
@@ -748,8 +762,8 @@ namespace LofiBoya
                 b.transition = Selectable.Transition.None;
                 b.onClick.AddListener(() => MemoryTap(mc));
                 int cardNo = i + 1;
-                // açık kartın adı: renk kartında renk; emoji kartında (adlarının çevirisi yok) eşi bulunabilsin diye harf (A, B, C...)
-                string colorName = deck != null ? ((char)('A' + kind)).ToString() : Names.Basic[colors[kind]].name;
+                // açık kartın adı: renk kartında renk; emoji kartında nesnenin adı (çevirisi yoksa eşi bulunabilsin diye harf: A, B, C...)
+                string colorName = deck != null ? memNames[kind] : Names.Basic[colors[kind]].name;
                 A11y.Label(b, () => (mc.Open || mc.Done) && colorName != null ? Loc.T("a11y_card", cardNo) + ", " + colorName : Loc.T("a11y_card", cardNo));
                 holder.localScale = Vector3.zero;
                 Tween.Pop(holder, 0.05f + i * 0.05f, 0.4f);

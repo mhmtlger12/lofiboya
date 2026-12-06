@@ -185,7 +185,12 @@ namespace LofiBoya
                 Tween.Pop(cell.GetChild(0), 0f, 0.4f);
             }
             // En az bölgeliden çok bölgeliye düzenli zorluk ilerlemesi (örn. kolayda 4–5 bölgeliler ilk sırada)
-            var sorted = new List<LevelEntry>(levels);
+            // Çok yoğun sayfalar (yüzlerce minik bölge) küçüklerin dikkat süresini aşar: 3–4 yaşta 250'den, 5–6 yaşta
+            // 400'den fazla bölgeli sayfalar gösterilmez. Daha önce boyanmaya başlanmış sayfa yine de kaybolmaz.
+            int maxRegions = SaveSystem.AgeBand == 0 ? 250 : SaveSystem.AgeBand == 1 ? 400 : int.MaxValue;
+            var sorted = new List<LevelEntry>(levels.Count);
+            foreach (var l in levels)
+                if (l.regions <= maxRegions || SaveSystem.HasThumb(Group + "_" + l.id)) sorted.Add(l);
             sorted.Sort((a, b) => a.regions.CompareTo(b.regions));
             levels = NumbersTogether(sorted);
             for (int i = 0; i < levels.Count; i++)
