@@ -79,9 +79,10 @@ namespace LofiBoya
         {
 #if !UNITY_EDITOR
             float dpi = Screen.dpi;
-            if (dpi <= 0) return;
-            float shortInches = Mathf.Min(Screen.width, Screen.height) / dpi;
-            if (shortInches < 3.4f) return;
+            int shortPx = Mathf.Min(Screen.width, Screen.height);
+            // bazı ucuz Android tabletler dpi=0 döner; kısa kenarı >= 1200 px ise tablet sayılır
+            bool isTablet = dpi > 0 ? (shortPx / dpi) >= 3.4f : shortPx >= 1200;
+            if (!isTablet) return;
             Screen.autorotateToPortrait = true;
             Screen.autorotateToPortraitUpsideDown = true;
             Screen.autorotateToLandscapeLeft = true;

@@ -54,7 +54,7 @@ namespace LofiBoya
             }
         }
 
-        /// <summary>İlk açılışta (bir kez) ebeveyne çocuğun yaşını sorar; oyunlar buna göre ayarlanır.</summary>
+        /// <summary>İlk açılışta (bir kez) ebeveyne çocuğun yaşını, ardından mola tercihini sorar.</summary>
         public static void AskAge()
         {
             var (overlay, card, close) = Panel(860, 820, false);
@@ -72,6 +72,7 @@ namespace LofiBoya
                 {
                     SaveSystem.AgeBand = band;
                     close();
+                    AskBreak();
                 });
                 var rt = (RectTransform)b.transform;
                 rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0);
@@ -81,27 +82,81 @@ namespace LofiBoya
             }
         }
 
+        /// <summary>İlk kurulum 2. adım: ebeveyn mola hatırlatıcısını ilk günden tek dokunuşla seçebilir.</summary>
+        static void AskBreak()
+        {
+            var (overlay, card, close) = Panel(860, 920, false);
+            var t = UIKit.Label(card.transform, Loc.T("break_q"), 56, Theme.Text, TextAnchor.MiddleCenter, FontStyle.Bold);
+            t.rectTransform.Band(true, 100, 44, 40);
+            t.resizeTextForBestFit = true;
+            t.resizeTextMinSize = 36;
+            t.resizeTextMaxSize = 56;
+            var sub = UIKit.Label(card.transform, Loc.T("break_q_sub"), 34, Theme.TextSoft);
+            sub.rectTransform.Band(true, 140, 148, 50);
+            sub.horizontalOverflow = HorizontalWrapMode.Wrap;
+            sub.resizeTextForBestFit = true;
+            sub.resizeTextMinSize = 24;
+            sub.resizeTextMaxSize = 34;
+
+            var opts = new (int min, string label, Color bg)[]
+            {
+                (20, Loc.T("break_rec"), Theme.Mint),
+                (30, Loc.T("break_every", 30), Theme.Sky),
+                (0, Loc.T("break_off"), Theme.Paper),
+            };
+            for (int i = 0; i < opts.Length; i++)
+            {
+                var (min, label, bg) = opts[i];
+                var b = UIKit.Button(card.transform, label, bg, Theme.Text, 44, () =>
+                {
+                    SaveSystem.BreakMinutes = min;
+                    BreakTimer.ResetCounter();
+                    close();
+                });
+                var rt = (RectTransform)b.transform;
+                rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 1);
+                rt.sizeDelta = new Vector2(680, 140);
+                rt.anchoredPosition = new Vector2(0, -390 - i * 168);
+                var bt = UIKit.ButtonText(b);
+                bt.resizeTextForBestFit = true;
+                bt.resizeTextMinSize = 28;
+                bt.resizeTextMaxSize = 44;
+                if (i == 0) bt.fontStyle = FontStyle.Bold;
+            }
+        }
+
         public static void Settings()
         {
-            var (overlay, card, close) = Panel(860, 1652);
+            var (overlay, card, close) = Panel(880, 1520);
             var t = UIKit.Label(card.transform, Loc.T("settings"), 64, Theme.Text, TextAnchor.MiddleCenter, FontStyle.Bold);
-            t.rectTransform.Band(true, 100, 40);
+            t.rectTransform.Band(true, 100, 36);
 
-            float y = -190;
-            Toggle(card.transform, ref y, Loc.T("music"), () => SaveSystem.MusicOn, v => { SaveSystem.MusicOn = v; Sfx.ApplySettings(); });
-            Toggle(card.transform, ref y, Loc.T("sound"), () => SaveSystem.SoundOn, v => SaveSystem.SoundOn = v);
-            Toggle(card.transform, ref y, Loc.T("haptics"), () => Haptics.Enabled, v => { Haptics.Enabled = v; Haptics.Light(); });
+            // kaydırılabilir gövde: kısa ekranlarda bile tüm ayarlar dokunma boyutunu korur
+            var scrollRt = UIKit.Node("Scroll", card.transform).Stretch(0, 148, 0, 190);
+            var sr = scrollRt.gameObject.AddComponent<ScrollRect>();
+            sr.horizontal = false;
+            sr.movementType = ScrollRect.MovementType.Clamped;
+            sr.scrollSensitivity = 40;
+            var vp = UIKit.Node("Viewport", scrollRt).Stretch();
+            vp.gameObject.AddComponent<RectMask2D>().softness = new Vector2Int(0, 24);
+            vp.gameObject.AddComponent<Image>().color = Color.clear;
+            sr.viewport = vp;
+            var content = UIKit.Node("Content", vp);
+            content.anchorMin = new Vector2(0, 1);
+            content.anchorMax = new Vector2(1, 1);
+            content.pivot = new Vector2(0.5f, 1);
+            content.offsetMin = content.offsetMax = Vector2.zero;
+            sr.content = content;
+
+            float y = -70;
+            Toggle(content, ref y, Loc.T("music"), () => SaveSystem.MusicOn, v => { SaveSystem.MusicOn = v; Sfx.ApplySettings(); });
+            Toggle(content, ref y, Loc.T("sound"), () => SaveSystem.SoundOn, v => SaveSystem.SoundOn = v);
+            Toggle(content, ref y, Loc.T("haptics"), () => Haptics.Enabled, v => { Haptics.Enabled = v; Haptics.Light(); });
+            Toggle(content, ref y, Loc.T("classroom_mode"), () => SaveSystem.ClassroomMode, v => SaveSystem.ClassroomMode = v);
 
             // mola hatırlatıcısı: kapalı / 10 / 20 / 30 / 45 dk
-            var brk = UIKit.Button(card.transform, "", Theme.Paper, Theme.Text, 40, null, 0.8f, false);
-            var brt = (RectTransform)brk.transform;
-            brt.anchorMin = brt.anchorMax = new Vector2(0.5f, 1);
-            brt.sizeDelta = new Vector2(700, 116);
-            brt.anchoredPosition = new Vector2(0, y);
+            var brk = SettingButton(content, ref y);
             var bl = UIKit.ButtonText(brk);
-            bl.resizeTextForBestFit = true;
-            bl.resizeTextMinSize = 26;
-            bl.resizeTextMaxSize = 40;
             string BreakLabel() => Loc.T("break_btn", SaveSystem.BreakMinutes > 0 ? Loc.T("break_every", SaveSystem.BreakMinutes) : Loc.T("break_off"));
             bl.text = BreakLabel();
             brk.onClick.AddListener(() =>
@@ -112,10 +167,9 @@ namespace LofiBoya
                 Sfx.Tap();
                 bl.text = BreakLabel();
             });
-            y -= 135;
 
-            // yaş grubu: galerinin açılış sekmesi ve sayma oyununun başlangıç seviyesi
-            var age = SettingButton(card.transform, ref y);
+            // yaş grubu: galerinin açılış sekmesi ve öğrenme oyunlarının seviyesi
+            var age = SettingButton(content, ref y);
             var al = UIKit.ButtonText(age);
             al.text = Loc.T("age_btn", SaveSystem.AgeLabels[SaveSystem.AgeBand]);
             age.onClick.AddListener(() =>
@@ -126,43 +180,107 @@ namespace LofiBoya
             });
 
             // müzik parçası
-            var track = SettingButton(card.transform, ref y);
+            var track = SettingButton(content, ref y);
             var tl = UIKit.ButtonText(track);
             tl.text = Loc.T("track", Sfx.TrackName);
             track.onClick.AddListener(() => tl.text = Loc.T("track", Sfx.NextTrack()));
 
-            // erişilebilirlik: sakin mod, renk körü desteği, kalem taşmasın
-            var acc = SettingButton(card.transform, ref y);
+            // erişilebilirlik: sakin mod, renk körü desteği, kalem taşmasın, solak modu
+            var acc = SettingButton(content, ref y);
             UIKit.ButtonText(acc).text = Loc.T("access_btn") + "  ›";
             acc.onClick.AddListener(() => { close(); Accessibility(); });
 
             // dil
-            var lang = SettingButton(card.transform, ref y);
+            var lang = SettingButton(content, ref y);
             UIKit.ButtonText(lang).text = Loc.T("language", CurrentLanguageName());
             lang.onClick.AddListener(() => { close(); LanguagePicker(); });
 
             // haftalık rapor
-            var rep = SettingButton(card.transform, ref y);
+            var rep = SettingButton(content, ref y);
             UIKit.ButtonText(rep).text = Loc.T("report_btn");
             rep.onClick.AddListener(() => { close(); Report(); });
-            y -= 10;
 
-            var info = UIKit.Label(card.transform, Loc.T("info"), 34, Theme.TextSoft);
+            // gizlilik (KVKK) ve MEB pedagoji rehberi
+            var guide = SettingButton(content, ref y);
+            UIKit.ButtonText(guide).text = Loc.T("guide_btn");
+            guide.onClick.AddListener(() => { close(); Guide(); });
+
+            // KVKK unutulma hakkı & ortak sınıf tableti sıfırlama
+            var reset = SettingButton(content, ref y);
+            var resetFace = reset.transform.Find("Face")?.GetComponent<Image>();
+            if (resetFace != null) resetFace.color = Color.Lerp(Theme.Paper, Theme.Accent, 0.14f);
+            UIKit.ButtonText(reset).text = Loc.T("reset_data_btn");
+            reset.onClick.AddListener(() =>
+                Popup.Confirm(Loc.T("reset_data_q"), Loc.T("reset_data_msg"), Loc.T("reset_data_yes"), Loc.T("clear_no"), true, () =>
+                {
+                    SaveSystem.ClearAllData();
+                    BreakTimer.ResetCounter();
+                    close();
+                    App.I.ShowWelcome();
+                    Popup.Toast(Loc.T("reset_data_done"));
+                }));
+
+            var info = UIKit.Label(content, Loc.T("info"), 32, Theme.TextSoft);
             info.rectTransform.anchorMin = info.rectTransform.anchorMax = new Vector2(0.5f, 1);
-            info.rectTransform.sizeDelta = new Vector2(760, 120);
-            info.rectTransform.anchoredPosition = new Vector2(0, y - 20);
-            // uzun çevirilerde (de, ru, ar) metin kutudan taşmasın: satıra böl, gerekirse küçült
+            info.rectTransform.sizeDelta = new Vector2(740, 120);
+            info.rectTransform.anchoredPosition = new Vector2(0, y - 16);
             info.horizontalOverflow = HorizontalWrapMode.Wrap;
             info.verticalOverflow = VerticalWrapMode.Truncate;
             info.resizeTextForBestFit = true;
             info.resizeTextMinSize = 22;
-            info.resizeTextMaxSize = 34;
+            info.resizeTextMaxSize = 32;
+
+            content.sizeDelta = new Vector2(0, -y + 110);
 
             var ok = UIKit.Button(card.transform, Loc.T("ok"), Theme.AccentButton, Color.white, 50, close);
             var ort = (RectTransform)ok.transform;
             ort.anchorMin = ort.anchorMax = new Vector2(0.5f, 0);
-            ort.sizeDelta = new Vector2(360, 130);
-            ort.anchoredPosition = new Vector2(0, 110);
+            ort.sizeDelta = new Vector2(360, 124);
+            ort.anchoredPosition = new Vector2(0, 98);
+        }
+
+        static void Guide()
+        {
+            var (overlay, card, close) = Panel(900, 1480);
+            var t = UIKit.Label(card.transform, Loc.T("guide_title"), 54, Theme.Text, TextAnchor.MiddleCenter, FontStyle.Bold);
+            t.rectTransform.Band(true, 100, 36, 40);
+            t.resizeTextForBestFit = true;
+            t.resizeTextMinSize = 34;
+            t.resizeTextMaxSize = 54;
+
+            var scrollRt = UIKit.Node("Scroll", card.transform).Stretch(40, 148, 40, 190);
+            var sr = scrollRt.gameObject.AddComponent<ScrollRect>();
+            sr.horizontal = false;
+            sr.movementType = ScrollRect.MovementType.Clamped;
+            sr.scrollSensitivity = 40;
+            var vp = UIKit.Node("Viewport", scrollRt).Stretch();
+            vp.gameObject.AddComponent<RectMask2D>().softness = new Vector2Int(0, 24);
+            vp.gameObject.AddComponent<Image>().color = Color.clear;
+            sr.viewport = vp;
+            var content = UIKit.Node("Content", vp);
+            content.anchorMin = new Vector2(0, 1);
+            content.anchorMax = new Vector2(1, 1);
+            content.pivot = new Vector2(0.5f, 1);
+            content.offsetMin = content.offsetMax = Vector2.zero;
+            var vl = content.gameObject.AddComponent<VerticalLayoutGroup>();
+            vl.padding = new RectOffset(14, 14, 10, 30);
+            vl.childControlWidth = true;
+            vl.childControlHeight = true;
+            vl.childForceExpandWidth = true;
+            vl.childForceExpandHeight = false;
+            content.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            sr.content = content;
+
+            var body = UIKit.Label(content, Loc.T("guide_body"), 34, Theme.Text, TextAnchor.UpperLeft);
+            body.horizontalOverflow = HorizontalWrapMode.Wrap;
+            body.verticalOverflow = VerticalWrapMode.Overflow;
+            body.lineSpacing = 1.18f;
+
+            var ok = UIKit.Button(card.transform, Loc.T("ok"), Theme.AccentButton, Color.white, 50, () => { close(); Settings(); });
+            var ort = (RectTransform)ok.transform;
+            ort.anchorMin = ort.anchorMax = new Vector2(0.5f, 0);
+            ort.sizeDelta = new Vector2(360, 124);
+            ort.anchoredPosition = new Vector2(0, 98);
         }
 
         static void Accessibility()

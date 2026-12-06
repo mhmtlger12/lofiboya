@@ -28,6 +28,8 @@ namespace LofiBoya
         Mascot _mascot;
         string _promptVoice;
         int _lastTarget = -1;
+        int _setDone;
+        const int SetSize = 5;
         bool _locked;
         readonly List<Texture2D> _textures = new();
         readonly List<(string g, string id, string name, string acc, string key)> _animals = new();
@@ -103,8 +105,61 @@ namespace LofiBoya
             _mode = mode;
             _streak = 0;
             _roundNo = 0;
+            _setDone = 0;
             if (mode == Mode.Animals && _animals.Count < 3) { Popup.Toast(Loc.T("soon")); _mode = Mode.Menu; return; }
             NextRound();
+        }
+
+        /// <summary>5 tur sonunda doğal durak: çocuk ister devam eder ister oyun menüsüne döner (sonsuz döngü yok).</summary>
+        void AdvanceRound(float delay)
+        {
+            _setDone++;
+            if (_setDone >= SetSize) Later(delay, ShowSetDone);
+            else Later(delay, () => { if (this != null && _mode != Mode.Menu) NextRound(); });
+        }
+
+        void ShowSetDone()
+        {
+            if (this == null || _mode == Mode.Menu) return;
+            _setDone = 0;
+            ClearArea();
+            Sfx.Win();
+            Confetti.Burst(_area, 45);
+            if (_mascot != null) { _mascot.Jump(); _mascot.Wave(1.5f); }
+
+            var card = UIKit.Card(_area, "SetDone", Theme.Card, 0.6f, 8f);
+            var crt = (RectTransform)card.transform.parent;
+            crt.Place(new Vector2(0.5f, 0.5f), new Vector2(0, 20), new Vector2(840, 740));
+            Tween.Pop(crt, 0.05f, 0.5f);
+
+            // 5 yıldız: biten 5 turu okuma bilmeyen çocuk da görür
+            for (int i = 0; i < SetSize; i++)
+            {
+                var st = UIKit.Box(card.transform, "Star", Color.white, MascotArt.Star);
+                st.type = Image.Type.Simple;
+                st.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2((i - 2) * 126f, -130f), new Vector2(110, 110));
+                st.rectTransform.localScale = Vector3.zero;
+                Tween.Pop(st.rectTransform, 0.1f + i * 0.08f, 0.4f);
+            }
+
+            var title = UIKit.Label(card.transform, Loc.T("set_done_title"), 74, Theme.Text, TextAnchor.MiddleCenter, FontStyle.Bold);
+            title.rectTransform.Band(true, 110, 230, 40);
+            title.resizeTextForBestFit = true;
+            title.resizeTextMinSize = 42;
+            title.resizeTextMaxSize = 74;
+
+            var sub = UIKit.Label(card.transform, Loc.T("set_done_sub", SetSize), 42, Theme.TextSoft);
+            sub.rectTransform.Band(true, 100, 345, 50);
+            sub.horizontalOverflow = HorizontalWrapMode.Wrap;
+            sub.resizeTextForBestFit = true;
+            sub.resizeTextMinSize = 26;
+            sub.resizeTextMaxSize = 42;
+
+            var menuBtn = UIKit.Button(card.transform, Loc.T("set_menu"), Theme.Lavender, Theme.Text, 44, ShowMenu);
+            ((RectTransform)menuBtn.transform).Place(new Vector2(0.5f, 0f), new Vector2(-195, 130), new Vector2(340, 140));
+
+            var moreBtn = UIKit.Button(card.transform, Loc.T("set_more"), Theme.AccentButton, Color.white, 44, NextRound);
+            ((RectTransform)moreBtn.transform).Place(new Vector2(0.5f, 0f), new Vector2(195, 130), new Vector2(340, 140));
         }
 
         void NextRound()
@@ -133,8 +188,8 @@ namespace LofiBoya
             if (_mode == Mode.Colors) { if (emoji && r % 2 == 1) ColorThingRound(); else ColorRound(); }
             else if (_mode == Mode.Shapes) { if (r % 2 == 0) ShapeRound(); else SizeRound(); }
             else if (_mode == Mode.Count) CountDispatch();
-            else if (_mode == Mode.Feelings) { int k = r % (SaveSystem.AgeBand == 0 ? 2 : 3); if (k == 0) FeelingsRound(); else if (k == 1) SituationRound(); else ActionRound(); }
-            else if (_mode == Mode.Trace) TraceRound(SaveSystem.AgeBand > 0 && TraceBoard.HasLetters && r % 2 == 1);
+            else if (_mode == Mode.Feelings) { int k = r % (SaveSystem.AgeBand < 2 ? 2 : 3); if (k == 0) FeelingsRound(); else if (k == 1) SituationRound(); else ActionRound(); }
+            else if (_mode == Mode.Trace) TraceRound(SaveSystem.AgeBand < 2 ? (r % 2 == 0 ? 2 : 0) : (TraceBoard.HasLetters && r % 2 == 1 ? 1 : 0));
             else if (_mode == Mode.Letters) { if (SaveSystem.AgeBand == 0 || r % 2 == 0) LetterMatchRound(); else FirstLetterRound(); }
             else if (_mode == Mode.Patterns) PatternRound();
             else if (_mode == Mode.Memory) MemoryRound();
@@ -370,11 +425,11 @@ namespace LofiBoya
         readonly List<int> _sitBag = new();
         int _lastSit = -1;
 
-        // durum -> duygu (Moods dizini) ve küçük resim (-1: resimsiz)
+        // durum -> duygu (Moods dizini) ve küçük resim (her durum için görsel ipucu; 7: dondurma, 8: oyuncak, 9: okul)
         static readonly (int mood, int icon)[] Situations =
         {
-            (1, 0), (0, 1), (2, 2), (3, 3), (0, 4), (1, -1), (2, -1), (3, 3),
-            (4, 5), (5, 6), (6, 4), (7, -1),
+            (1, 0), (0, 1), (2, 2), (3, 3), (0, 4), (1, 7), (2, 8), (3, 3),
+            (4, 5), (5, 6), (6, 4), (7, 9),
         };
 
         void SituationRound()
@@ -407,6 +462,17 @@ namespace LofiBoya
                     pic = Crayon(_area, Names.Basic[0].color, new Vector2(50, 150));
                     pic.localRotation = Quaternion.Euler(0, 0, -35);
                 }
+                else if (icon >= 7 && Emoji.Available)
+                {
+                    string emoId = icon == 7 ? "food/soft_ice_cream" : icon == 8 ? "play/teddy_bear" : "place/school";
+                    var sp = Emoji.Get(emoId);
+                    var img = UIKit.Box(_area, "Pic", sp != null ? Color.white : Names.Basic[1].color, sp != null ? sp : Art.Star5);
+                    img.type = Image.Type.Simple;
+                    img.preserveAspect = true;
+                    img.raycastTarget = false;
+                    pic = img.rectTransform;
+                    pic.sizeDelta = new Vector2(140, 140);
+                }
                 else
                 {
                     var (sprite, col) = icon switch
@@ -416,6 +482,8 @@ namespace LofiBoya
                         4 => (Art.Heart, Names.Basic[0].color),
                         5 => (Art.CloudShape, Theme.Hex("8C8FA8")),
                         6 => (Art.Star5, Names.Basic[1].color),
+                        7 => (Art.Balloon, Names.Basic[6].color),
+                        8 => (Art.Heart, Names.Basic[1].color),
                         _ => (Art.Star5, Names.Basic[2].color),
                     };
                     var img = UIKit.Box(_area, "Pic", col, sprite);
@@ -471,37 +539,42 @@ namespace LofiBoya
             }
         }
 
-        // ================= Rakam yaz: noktalı rakamın üzerinden geç =================
+        // ================= Yazalım: 0 = rakam, 1 = harf (7+ / 1. sınıf), 2 = okul öncesi çizgi hazırlık =================
 
-        void TraceRound(bool letter)
+        void TraceRound(int kind)
         {
             int d = PlayerPrefs.GetInt("traceNext", 1);
             if (d < 0 || d > 9) d = 1;   // sıra: 1, 2, … 9, sonra 0
             string letters = TraceBoard.Letters;
-            int li = Mathf.Clamp(PlayerPrefs.GetInt("traceLetter", 0), 0, letters.Length - 1);
+            int li = Mathf.Clamp(PlayerPrefs.GetInt("traceLetter", 0), 0, Mathf.Max(0, letters.Length - 1));
+            int pi = PlayerPrefs.GetInt("tracePre", 0) % TraceBoard.PreWriteCount;
             var (name, acc) = Names.Num(d);
-            if (letter) { name = letters[li].ToString(); _prompt.text = Loc.T("trace_letter_q", name); }
+            if (kind == 1) { name = letters[li].ToString(); _prompt.text = Loc.T("trace_letter_q", name); }
+            else if (kind == 2) { name = Loc.T("trace_line_name"); _prompt.text = Loc.T("trace_line_q"); }
             else _prompt.text = Names.Cap(Loc.T("trace_q", acc));
             _promptVoice = _prompt.text;
 
             var card = UIKit.Card(_area, "Board", Theme.Card.WithAlpha(0.92f), 0.6f, 4f);
             var crt = (RectTransform)card.transform.parent;
-            crt.Place(new Vector2(0.5f, 0.5f), new Vector2(0, -40), new Vector2(780, 920));
-            var tb = letter ? TraceBoard.CreateLetter(card.transform, new Vector2(780, 920), letters[li], Names.Basic[4].color)
-                            : TraceBoard.Create(card.transform, new Vector2(780, 920), d, Names.Basic[4].color);
+            crt.Place(new Vector2(0.5f, 0.5f), new Vector2(0, -10), new Vector2(780, 900));
+            var tb = kind == 1 ? TraceBoard.CreateLetter(card.transform, new Vector2(780, 900), letters[li], Names.Basic[4].color)
+                   : kind == 2 ? TraceBoard.CreatePreWrite(card.transform, new Vector2(780, 900), pi, Names.Basic[3].color)
+                   : TraceBoard.Create(card.transform, new Vector2(780, 900), d, Names.Basic[4].color);
             var trt = (RectTransform)tb.transform;
             trt.anchorMin = trt.anchorMax = new Vector2(0.5f, 0.5f);
             trt.anchoredPosition = Vector2.zero;
             crt.localScale = Vector3.zero;
             Tween.Pop(crt, 0.1f, 0.45f);
 
+            // Kısa/çentikli ekranlarda sol alttaki Pofuduk ile çakışmasın diye hafifçe sağa kaydırılır
             var again = UIKit.Button(_area, Loc.T("trace_clear"), Theme.Paper, Theme.Text, 44, () => { Sfx.Tap(); tb.Clear(); }, 0.5f);
-            ((RectTransform)again.transform).Place(new Vector2(0.5f, 0.5f), new Vector2(0, -610), new Vector2(320, 110));
+            ((RectTransform)again.transform).Place(new Vector2(0.5f, 0.5f), new Vector2(85, -560), new Vector2(320, 118));
 
             tb.Completed += () =>
             {
                 if (this == null) return;
-                if (letter) PlayerPrefs.SetInt("traceLetter", (li + 1) % letters.Length);
+                if (kind == 1) PlayerPrefs.SetInt("traceLetter", (li + 1) % letters.Length);
+                else if (kind == 2) PlayerPrefs.SetInt("tracePre", (pi + 1) % TraceBoard.PreWriteCount);
                 else PlayerPrefs.SetInt("traceNext", d == 9 ? 0 : d == 0 ? 1 : d + 1);
                 Stats.Done("trace");   // yazma doğru/yanlış değil: tamamlanan sayılır
                 _locked = true;
@@ -517,7 +590,7 @@ namespace LofiBoya
                 string cheer = Loc.T("cheer_" + Random.Range(0, 4));
                 Speech.Say(Loc.T("right_say", cheer, Loc.Lang == "tr" ? name : Names.Cap(name)));
                 _prompt.text = cheer;
-                Later(2.8f, () => { if (this != null && _mode == Mode.Trace) NextRound(); });
+                AdvanceRound(2.6f);
             };
         }
 
@@ -574,6 +647,17 @@ namespace LofiBoya
             _cmpLess = _countLevel >= 5 && Random.value < 0.5f;
             _promptVoice = Loc.T(_cmpLess ? "cmp_q_less" : "cmp_q");
             _prompt.text = _promptVoice;
+            // Okuma bilmeyen çocuk için görsel ipucu: "daha çok" = 3 dolu yıldız (yeşil), "daha az" = 1 yıldız (mavi)
+            var cue = UIKit.Card(_area, "CmpCue", _cmpLess ? Theme.Sky : Theme.Mint, 0.5f, 3f);
+            var cueRt = (RectTransform)cue.transform.parent;
+            cueRt.Place(new Vector2(0.5f, 0.5f), new Vector2(0, 435), new Vector2(210, 74));
+            int stars = _cmpLess ? 1 : 3;
+            for (int si = 0; si < stars; si++)
+            {
+                var st = UIKit.Box(cue.transform, "S", Theme.Text, Art.Star5);
+                st.type = Image.Type.Simple;
+                st.rectTransform.Place(new Vector2(0.5f, 0.5f), new Vector2((si - (stars - 1) * 0.5f) * 56f, 0), new Vector2(46, 46));
+            }
             int more = _cmpLess ? Mathf.Min(a, b) : Mathf.Max(a, b);
 
             for (int side = 0; side < 2; side++)
@@ -624,7 +708,7 @@ namespace LofiBoya
                 string cheer = Loc.T("cheer_" + Random.Range(0, 4));
                 Speech.Say(Loc.T(_cmpLess ? "cmp_right_less" : "cmp_right", cheer, more));
                 _prompt.text = cheer;
-                Later(2.4f, () => { if (this != null && _mode == Mode.Count) NextRound(); });
+                AdvanceRound(2.2f);
                 return;
             }
             _missed = true;
@@ -827,7 +911,7 @@ namespace LofiBoya
                 Speech.Say(Loc.T("count_right", cheer, _countAnswer));
                 _prompt.text = cheer;
                 foreach (var it in _countItems) Tween.Punch(it, 0.2f, 0.4f);
-                Later(2.2f, () => { if (this != null && _mode == Mode.Count) NextRound(); });
+                AdvanceRound(2.0f);
                 return;
             }
             // Yanlış: kızmayız, birlikte tek tek sayarız (her nesneye bir sayı)
@@ -840,7 +924,7 @@ namespace LofiBoya
             if (_countItems.Count == 0 || _countItems.Count > 12) return;   // 10–20 ve çıkarmada tek tek saymayız
             _countingTogether = true;
             Speech.Say(Loc.T("count_together"));
-            float t0 = 1.6f;
+            float t0 = 0.35f;   // seslendirme kapalıyken uzun sessiz bekleme olmasın
             for (int i = 0; i < _countItems.Count; i++)
             {
                 int k = i;
@@ -887,7 +971,7 @@ namespace LofiBoya
                 string cheer = Loc.T("cheer_" + Random.Range(0, 4));
                 if (sayRight != null) cheer = sayRight;   // ses yok: ipucunun tamamı ekranda
                 _prompt.text = cheer;
-                Later(nextDelay, () => { if (this != null && _mode != Mode.Menu) NextRound(); });
+                AdvanceRound(nextDelay);
             }
             else
             {

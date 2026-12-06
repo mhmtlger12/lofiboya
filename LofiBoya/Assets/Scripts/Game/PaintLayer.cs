@@ -21,9 +21,11 @@ namespace LofiBoya
         bool _dirty;
         public bool Dirty { get => _dirty; set { _dirty = value; if (value) Version++; } }
 
-        // Geri alma kopyaları için hazır doku havuzu: her çizgide yeni 1024×1024 doku ayırmak sürücüde takılma yapıyordu
+        // Geri alma kopyaları için hazır doku havuzu: her çizgide yeni 1024×1024 doku ayırmak sürücüde takılma yapıyordu.
+        // Düşük RAM'li cihazlarda (<3.5 GB) hem çözünürlük hem havuz daraltılır (VRAM taşması önlenir).
+        public static bool LowMemory => SystemInfo.systemMemorySize > 0 && SystemInfo.systemMemorySize < 3500;
         readonly Stack<RenderTexture> _pool = new();
-        const int PoolMax = 14;
+        readonly int _poolMax;
 
         readonly Material _brush;
         readonly List<Vector4> _stamps = new(); // x, y (uv), radius uv x, radius uv y
@@ -31,8 +33,10 @@ namespace LofiBoya
             IdOpacity = Shader.PropertyToID("_Opacity"), IdHardness = Shader.PropertyToID("_Hardness"),
             IdGrainScale = Shader.PropertyToID("_GrainScale"), IdGrainAmount = Shader.PropertyToID("_GrainAmount");
 
-        public PaintLayer(Level level, int maxSide = 1024)
+        public PaintLayer(Level level, int maxSide = -1)
         {
+            if (maxSide <= 0) maxSide = LowMemory ? 768 : 1024;
+            _poolMax = LowMemory ? 8 : 14;
             Scale = Mathf.Min(1f, (float)maxSide / Mathf.Max(level.Width, level.Height));
             Width = Mathf.Max(1, Mathf.RoundToInt(level.Width * Scale));
             Height = Mathf.Max(1, Mathf.RoundToInt(level.Height * Scale));
@@ -178,9 +182,33 @@ namespace LofiBoya
         /// <summary>Çizilmezken çağrılır: geri alma havuzunu karede bir doku olacak şekilde doldurur (çizim sırasında ayırma olmasın).</summary>
         public void Prewarm(int target)
         {
-            if (_made >= Mathf.Min(target, PoolMax)) return;
+            if (_made >= Mathf.Min(target, _poolMax)) return;
             _pool.Push(NewRT());
             _made++;
+        }
+
+        /// <summary>Arka plandan dönünce GPU dokusu kaybolduysa yeniden oluşturur ve (varsa) son kaydı yükler.</summary>
+        public bool EnsureCreated(Texture2D savedFallback = null, Rect? targetRect = null)
+        {
+            bool lost = false;
+            if (Texture != null && !Texture.IsCreated())
+            {
+                Texture.Create();
+                Clear();
+                if (savedFallback != null)
+                {
+                    if (targetRect.HasValue) Load(savedFallback, targetRect.Value);
+                    else Load(savedFallback);
+                }
+                lost = true;
+            }
+            if (Stroke != null && !Stroke.IsCreated())
+            {
+                Stroke.Create();
+                ClearTo(Stroke);
+                lost = true;
+            }
+            return lost;
         }
 
         public RenderTexture Snapshot()
@@ -196,7 +224,7 @@ namespace LofiBoya
         public void Recycle(RenderTexture rt)
         {
             if (rt == null) return;
-            if (_pool.Count < PoolMax && rt.width == Width && rt.height == Height) { _pool.Push(rt); return; }
+            if (_pool.Count < _poolMax && rt.width == Width && rt.height == Height) { _pool.Push(rt); return; }
             rt.Release();
             Object.Destroy(rt);
             _made--;

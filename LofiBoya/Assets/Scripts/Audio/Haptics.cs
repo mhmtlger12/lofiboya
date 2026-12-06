@@ -1,3 +1,6 @@
+#if UNITY_IOS && !UNITY_EDITOR
+using System.Runtime.InteropServices;
+#endif
 using UnityEngine;
 
 namespace LofiBoya
@@ -18,6 +21,8 @@ namespace LofiBoya
         static AndroidJavaObject _vib;
         static bool _init;
         static int _sdk;
+#elif UNITY_IOS && !UNITY_EDITOR
+        [DllImport("__Internal")] static extern void LofiBoya_Haptic(int style);
 #endif
         static bool _never; // Unity'nin VIBRATE iznini manifeste eklemesi için Handheld.Vibrate referansı
 
@@ -47,6 +52,9 @@ namespace LofiBoya
                 else _vib.Call("vibrate", ms);
             }
             catch (System.Exception e) { Debug.LogWarning("Titreşim: " + e.Message); _vib = null; }
+#elif UNITY_IOS && !UNITY_EDITOR
+            try { LofiBoya_Haptic(amplitude >= 120 ? 1 : 0); }
+            catch (System.Exception e) { Debug.LogWarning("iOS Titreşim: " + e.Message); }
 #endif
         }
     }

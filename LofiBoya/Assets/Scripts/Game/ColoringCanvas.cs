@@ -88,7 +88,7 @@ namespace LofiBoya
             public bool Stamped, MarkedDone;
         }
 
-        const int MaxPaintSnapshots = 12;
+        static int MaxPaintSnapshots => PaintLayer.LowMemory ? 6 : 12;
         readonly List<UndoStep> _undo = new();
 
         Texture2D _colorTex;
@@ -348,6 +348,24 @@ namespace LofiBoya
             });
         }
 
+        void OnApplicationPause(bool paused)
+        {
+            if (paused || Paint == null || Level == null) return;
+            if (!Paint.Texture.IsCreated() || !Paint.Stroke.IsCreated())
+            {
+                var saved = HasPaint ? SaveSystem.LoadPaint(Level.Key) : null;
+                Rect? rect = null;
+                if (saved != null)
+                {
+                    float pa = (float)saved.width / saved.height, la = (float)Level.Width / Level.Height;
+                    if (Mathf.Abs(pa - la) > 0.01f * la) rect = Level.OriginalRect;
+                }
+                Paint.EnsureCreated(saved, rect);
+                if (saved != null) Destroy(saved);
+                if (Material != null) MatT(IdPaintTex, Paint.Texture);
+            }
+        }
+
         void Update()
         {
             // geri alma dokuları çizilmezken ayrılır (çizim sırasında sürücü takılması olmasın)
@@ -529,8 +547,11 @@ namespace LofiBoya
         {
             if (_stroking) { StrokeTo(draw); _lastPos = p; return; }
             if (_wantStroke) { BeginStroke(draw); _lastPos = p; return; }
-            float slop = Screen.dpi > 0 ? Screen.dpi * 0.06f : 14f;
-            if (!_moved && Vector2.Distance(p, _startPos) > slop) _moved = true;
+            // Çocuk parmağı dokunurken hafifçe titrer: 1× yakınlaştırmada kaydırma zaten etkisiz olduğu için
+            // Kova/Damga modunda küçük kaymalar dokunuşu yutmasın; yalnızca yakınlaştırılmışken ya da sağ tıkla kaydır.
+            bool canPan = _panOnly || _zoom > 1.01f;
+            float slop = Screen.dpi > 0 ? Screen.dpi * 0.09f : 22f;
+            if (canPan && !_moved && Vector2.Distance(p, _startPos) > slop) _moved = true;
             if (_moved && (Tool == Tool.Fill || Tool == Tool.Stamp || _panOnly)) Pan(p - _lastPos);
             _lastPos = p;
         }

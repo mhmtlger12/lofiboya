@@ -33,6 +33,23 @@ namespace LofiBoya
             _users = 0;
         }
 
+        // Okul öncesi ve 1. sınıf (4-7 yaş) ile MEB kültürel/gelişimsel uygunluk filtresi:
+        // korkutucu, şiddet çağrışımlı, tıbbi ya da belirli din/kültüre özgü öğeler dışlanır.
+        static readonly HashSet<string> Blocked = new()
+        {
+            "food/bacon",
+            "people/anatomical_heart",
+            "face/ghost",
+            "play/jack-o-lantern",
+            "face/clown_face",
+            "people/man_supervillain",
+            "people/woman_supervillain",
+            "people/person_supervillain",
+            "play/christmas_tree",
+            "people/santa_claus",
+            "play/hamsa",
+        };
+
         static bool Load()
         {
             if (_index != null) return _index.items != null;
@@ -43,14 +60,18 @@ namespace LofiBoya
             _byCat = new Dictionary<string, List<string>>();
             if (_index.items == null) return false;
             _sheets = new Texture2D[_index.sheets.Length];
+            var kept = new List<ItemInfo>(_index.items.Length);
             foreach (var it in _index.items)
             {
                 string key = it.cat + "/" + it.id;
+                if (Blocked.Contains(key)) continue;
+                kept.Add(it);
                 _byId[key] = it;
                 if (!_byId.ContainsKey(it.id)) _byId[it.id] = it;   // kısa ad: ilk bulunan
                 if (!_byCat.TryGetValue(it.cat, out var list)) _byCat[it.cat] = list = new List<string>();
                 list.Add(key);
             }
+            _index.items = kept.ToArray();
             return true;
         }
 

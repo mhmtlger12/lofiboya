@@ -190,6 +190,7 @@ namespace LofiBoya
                 var (c, id) = picks[i];
                 var slot = PictureCard(OptionSlot(i, picks.Count), Emoji.Get(id), 0.1f + i * 0.08f, 0.14f);
                 slot.localRotation = Quaternion.Euler(0, 0, (i % 2 == 0 ? 1 : -1) * 3f);
+                ColorMarks.AddBasic(slot, c, 64, 0.14f);   // renk körü desteği açıksa nesne kartında da işaret göster
                 string name = Names.Basic[c].name, key = BasicKeys[c];
                 var b = slot.gameObject.AddComponent<Button>();
                 b.transition = Selectable.Transition.None;

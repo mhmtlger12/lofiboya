@@ -36,7 +36,7 @@ namespace LofiBoya
             },
             new Preset
             {
-                Name = "Yağmurlu Kafe", Bpm = 66, Seed = 22, Rain = 1f, Brightness = 0.12f, PluckDensity = 0.4f, Drums = 0.8f,
+                Name = "Yağmurlu Pencere", Bpm = 66, Seed = 22, Rain = 1f, Brightness = 0.12f, PluckDensity = 0.4f, Drums = 0.8f,
                 Chords = new[] { new[] { 57, 60, 64, 67 }, new[] { 53, 57, 60, 64 }, new[] { 55, 59, 60, 64 }, new[] { 55, 59, 62, 64 } },
                 Roots = new[] { 45, 41, 48, 43 },
             },
@@ -48,7 +48,7 @@ namespace LofiBoya
             },
             new Preset
             {
-                Name = "Sabah Kahvesi", Bpm = 84, Seed = 44, Brightness = 0.2f, PluckDensity = 0.65f, Drums = 1.1f,
+                Name = "Sabah Güneşi", Bpm = 84, Seed = 44, Brightness = 0.2f, PluckDensity = 0.65f, Drums = 1.1f,
                 Chords = new[] { new[] { 55, 59, 62, 66 }, new[] { 54, 57, 62, 64 }, new[] { 55, 59, 60, 64 }, new[] { 54, 57, 59, 62 } },
                 Roots = new[] { 43, 47, 48, 50 },
             },

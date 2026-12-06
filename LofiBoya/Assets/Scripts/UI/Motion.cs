@@ -1,3 +1,6 @@
+#if UNITY_IOS && !UNITY_EDITOR
+using System.Runtime.InteropServices;
+#endif
 using UnityEngine;
 
 namespace LofiBoya
@@ -29,6 +32,10 @@ namespace LofiBoya
             }
         }
 
+#if UNITY_IOS && !UNITY_EDITOR
+        [DllImport("__Internal")] static extern int LofiBoya_IsReduceMotionEnabled();
+#endif
+
         static bool ReadSystem()
         {
 #if UNITY_ANDROID && !UNITY_EDITOR
@@ -40,6 +47,9 @@ namespace LofiBoya
                 using var global = new AndroidJavaClass("android.provider.Settings$Global");
                 return global.CallStatic<float>("getFloat", resolver, "animator_duration_scale", 1f) == 0f;
             }
+            catch { return false; }
+#elif UNITY_IOS && !UNITY_EDITOR
+            try { return LofiBoya_IsReduceMotionEnabled() != 0; }
             catch { return false; }
 #else
             return false;

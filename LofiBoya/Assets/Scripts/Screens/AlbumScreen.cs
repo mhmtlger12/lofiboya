@@ -12,7 +12,9 @@ namespace LofiBoya
     public class AlbumScreen : MonoBehaviour, IScreen
     {
         RectTransform _gridRoot;
+        GridLayoutGroup _grid;
         ScrollRect _scroll;
+        float _lastWidth;
         readonly List<Texture2D> _textures = new();
 
         // Küçük resimler açılışta tek karede değil, görünür olanlardan başlayarak karede birkaç tane yüklenir
@@ -21,8 +23,19 @@ namespace LofiBoya
         static readonly Vector3[] _corners = new Vector3[4];
         const int LoadsPerFrame = 3;
 
+        void UpdateGridColumns()
+        {
+            if (_grid == null || App.I == null) return;
+            _lastWidth = App.I.CanvasWidth;
+            bool wide = _lastWidth >= 1380f;
+            _grid.constraintCount = wide ? 3 : 2;
+            _grid.cellSize = wide ? new Vector2(400, 480) : new Vector2(450, 540);
+            _grid.spacing = wide ? new Vector2(36, 48) : new Vector2(50, 56);
+        }
+
         void Update()
         {
+            if (App.I != null && Mathf.Abs(App.I.CanvasWidth - _lastWidth) > 1f) UpdateGridColumns();
             if (_lazy.Count == 0 || _scroll == null || _scroll.viewport == null) return;
             _scroll.viewport.GetWorldCorners(_corners);
             float vMin = Mathf.Min(_corners[0].y, _corners[2].y), vMax = Mathf.Max(_corners[0].y, _corners[2].y);
@@ -73,20 +86,11 @@ namespace LofiBoya
             _gridRoot.anchorMax = new Vector2(1, 1);
             _gridRoot.pivot = new Vector2(0.5f, 1);
             _gridRoot.offsetMin = _gridRoot.offsetMax = Vector2.zero;
-            var grid = _gridRoot.gameObject.AddComponent<GridLayoutGroup>();
-            grid.cellSize = new Vector2(450, 540);
-            grid.spacing = new Vector2(50, 56);
-            grid.padding = new RectOffset(0, 0, 40, 160);
-            grid.childAlignment = TextAnchor.UpperCenter;
-            grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-            grid.constraintCount = 2;
-            // Tablette genişlik arttığında 3 sütun: boşluk kalmasın, daha çok resim görünsün
-            if (App.I.CanvasWidth >= 1380f)
-            {
-                grid.constraintCount = 3;
-                grid.cellSize = new Vector2(400, 480);
-                grid.spacing = new Vector2(36, 48);
-            }
+            _grid = _gridRoot.gameObject.AddComponent<GridLayoutGroup>();
+            _grid.padding = new RectOffset(0, 0, 40, 160);
+            _grid.childAlignment = TextAnchor.UpperCenter;
+            _grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+            UpdateGridColumns();
             _gridRoot.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
             _scroll.content = _gridRoot;
 
@@ -195,7 +199,7 @@ namespace LofiBoya
             if (blank)
             {
                 string key = group + "_" + id;
-                var del = UIKit.CircleButton(inner, "×", Theme.Card, Theme.TextSoft, 84, 56, () =>
+                var del = UIKit.CircleButton(inner, "×", Theme.Card, Theme.TextSoft, 100, 62, () =>
                 {
                     Sfx.Tap();
                     Popup.Confirm(Loc.T("album_del_q"), Loc.T("album_del_msg"), Loc.T("album_del"), Loc.T("clear_no"), true, () =>
@@ -204,8 +208,8 @@ namespace LofiBoya
                         if (raw != null && raw.texture is Texture2D t) { _textures.Remove(t); Destroy(t); }
                         if (cell != null) Destroy(cell.gameObject);
                     });
-                });
-                ((RectTransform)del.transform).Place(new Vector2(1, 1), new Vector2(-30, -30), new Vector2(84, 84));
+                }, 12f);
+                ((RectTransform)del.transform).Place(new Vector2(1, 1), new Vector2(-36, -36), new Vector2(100, 100));
                 A11y.Label(del, Loc.T("album_del"));
             }
         }

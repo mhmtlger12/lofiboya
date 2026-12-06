@@ -26,6 +26,8 @@ namespace LofiBoya
         readonly List<LazyThumb> _lazy = new();
         readonly List<(RectTransform cell, Mascot m)> _mascots = new();
         RectTransform _viewport;
+        GridLayoutGroup _grid;
+        float _lastWidth;
         static readonly Vector3[] _corners = new Vector3[4];
         const int LoadsPerFrame = 3;
 
@@ -101,13 +103,14 @@ namespace LofiBoya
             content.anchorMax = new Vector2(1, 1);
             content.pivot = new Vector2(0.5f, 1);
             content.offsetMin = content.offsetMax = Vector2.zero;
-            var grid = content.gameObject.AddComponent<GridLayoutGroup>();
-            grid.cellSize = new Vector2(310, 350);
-            grid.spacing = new Vector2(16, 20);
-            grid.padding = new RectOffset(8, 8, 30, 60);
-            grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-            grid.constraintCount = App.I.CanvasWidth >= 1380f ? 4 : 3;   // tablette 4 sütun
-            grid.childAlignment = TextAnchor.UpperCenter;
+            _grid = content.gameObject.AddComponent<GridLayoutGroup>();
+            _grid.cellSize = new Vector2(310, 350);
+            _grid.spacing = new Vector2(16, 20);
+            _grid.padding = new RectOffset(8, 8, 30, 60);
+            _grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+            _lastWidth = App.I.CanvasWidth;
+            _grid.constraintCount = _lastWidth >= 1380f ? 4 : 3;   // tablette 4 sütun
+            _grid.childAlignment = TextAnchor.UpperCenter;
             content.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
             sr.content = content;
 
@@ -346,6 +349,11 @@ namespace LofiBoya
 
         void Update()
         {
+            if (_grid != null && App.I != null && Mathf.Abs(App.I.CanvasWidth - _lastWidth) > 1f)
+            {
+                _lastWidth = App.I.CanvasWidth;
+                _grid.constraintCount = _lastWidth >= 1380f ? 4 : 3;
+            }
             if (_viewport == null) return;
             _viewport.GetWorldCorners(_corners);
             var view = new Rect(_corners[0].x, Mathf.Min(_corners[0].y, _corners[2].y), _corners[2].x - _corners[0].x, Mathf.Abs(_corners[2].y - _corners[0].y));

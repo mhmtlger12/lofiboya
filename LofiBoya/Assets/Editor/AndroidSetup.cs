@@ -53,7 +53,7 @@ namespace LofiBoya.EditorTools
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
             PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevelAuto;
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
-            PlayerSettings.Android.renderOutsideSafeArea = false;
+            PlayerSettings.Android.renderOutsideSafeArea = true;
             PlayerSettings.runInBackground = false;
             EditorUserBuildSettings.buildAppBundle = true;
             ApplyIcons();

@@ -382,6 +382,26 @@ namespace LofiBoya
                 "snow; bear .18 .12 .44 happy; bread .5 .1 .12; bird .38 .12 .1 happy; bird .62 .12 .1 happy f; bird .72 .14 .09 happy f; bird .86 .16 .09 happy f",
                 "garden; tree .5 .26 .7 n=1; bear .22 .12 .44 happy; flower .84 .1 .16 c=FF8FAB",
                 "garden; tree .72 .26 .66 n=1; bird .7 .62 .1 happy f; bird .82 .56 .1 happy f; bear .3 .12 .46 happy; note .6 .74 .06; note .76 .8 .05"),
+
+            // ---------------- 1. sınıf / 7+ yaş kültürel ve değerler hikayeleri ----------------
+
+            B("maya", "4E8098", 2,
+                "pond; owl .34 .14 .46 happy; jug .58 .12 .38 n=2; duck .8 .16 .22 happy f; spark .52 .62 .08",
+                "pond; sun .82 .82 .28 happy; owl .36 .14 .46 happy; jug .56 .12 .36 n=2; flower .12 .1 .14 c=FFD166",
+                "pond; owl .34 .14 .44 happy; jug .52 .12 .34 n=1; fox .78 .14 .42 wow f",
+                "pond; owl .32 .14 .44 happy; fox .66 .14 .42 wow f; duck .86 .16 .2 wow f; bubble .48 .3 .04",
+                "pond; owl .34 .14 .46 happy; jug .52 .12 .32 n=0; fox .76 .14 .42 happy f; spark .54 .64 .09",
+                "pond; owl .28 .14 .44 happy; fox .58 .14 .4 happy f; duck .82 .16 .22 happy f; fish .44 .14 .1 c=FF9F43; heart .5 .68 .08",
+                "sunset; owl .36 .14 .46 happy; fox .68 .14 .42 happy f; heart .52 .66 .09; spark .24 .72 .07"),
+
+            B("fidan", "5A9E6F", 2,
+                "garden; sprout .52 .14 .58 n=2; bunny .24 .12 .4 happy; bear .78 .12 .46 happy f; sun .86 .84 .22; heart .52 .76 .08",
+                "garden; sprout .5 .14 .3 n=0; bunny .26 .12 .4 happy; bear .74 .12 .46 happy f; fox .88 .12 .36 happy f",
+                "garden; sprout .5 .14 .32 n=1; can .36 .12 .22; bunny .22 .12 .4 happy; bear .76 .12 .46 happy f; sun .84 .82 .24",
+                "rain; cloud .32 .82 .28 n=1; cloud .72 .82 .26 n=1; sprout .5 .14 .36 n=1; fox .76 .12 .4 wow f",
+                "garden; sprout .5 .14 .54 n=2; bunny .24 .12 .4 wow; fox .76 .12 .4 happy f; spark .52 .68 .08; butterfly .68 .64 .14 c=FFD166",
+                "meadow; tree .52 .26 .7 n=1; bird .62 .7 .1 happy f; bunny .24 .12 .38 happy; bear .78 .12 .44 happy f; flower .12 .1 .14 c=FF8FAB",
+                "meadow; tree .52 .26 .72 n=1; bunny .22 .12 .38 happy; bear .42 .12 .44 happy; fox .78 .12 .38 happy f; heart .52 .82 .08; note .72 .72 .06"),
         };
     }
 }

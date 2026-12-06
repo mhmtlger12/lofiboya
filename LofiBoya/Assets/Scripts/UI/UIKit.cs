@@ -199,7 +199,7 @@ namespace LofiBoya
             return btn;
         }
 
-        public static Button CircleButton(Transform parent, string glyph, Color bg, Color fg, float size, int fontSize, Action onClick)
+        public static Button CircleButton(Transform parent, string glyph, Color bg, Color fg, float size, int fontSize, Action onClick, float hitPad = 14f)
         {
             var b = Button(parent, glyph, bg, fg, fontSize, onClick, 1f, true);
             var face = b.transform.Find("Face").GetComponent<Image>();
@@ -212,20 +212,23 @@ namespace LofiBoya
             ((RectTransform)b.transform).sizeDelta = new Vector2(size, size);
             // Görünmez, daha geniş dokunma alanı: basınca buton küçülür (PressFeedback); kenara basan
             // parmak küçülen butonun dışında kalınca tıklama sayılmıyordu. Küçük çocuk parmağına da pay bırakır.
-            var hit = Node("Hit", b.transform);
-            hit.SetAsFirstSibling();
-            hit.Stretch(-18, -18, -18, -18);
-            var hitImg = hit.gameObject.AddComponent<Image>();
-            hitImg.color = Color.clear;
+            if (hitPad > 0f)
+            {
+                var hit = Node("Hit", b.transform);
+                hit.SetAsFirstSibling();
+                hit.Stretch(-hitPad, -hitPad, -hitPad, -hitPad);
+                var hitImg = hit.gameObject.AddComponent<Image>();
+                hitImg.color = Color.clear;
+            }
             return b;
         }
 
         public static Text ButtonText(Button b) => b.GetComponentInChildren<Text>();
 
         /// <summary>Ortasında çizilmiş ikon olan yuvarlak buton.</summary>
-        public static Button IconButton(Transform parent, Sprite icon, Color bg, Color fg, float size, Action onClick, float iconScale = 0.55f, bool shadow = true)
+        public static Button IconButton(Transform parent, Sprite icon, Color bg, Color fg, float size, Action onClick, float iconScale = 0.55f, bool shadow = true, float hitPad = 14f)
         {
-            var b = CircleButton(parent, "", bg, fg, size, 10, onClick);
+            var b = CircleButton(parent, "", bg, fg, size, 10, onClick, hitPad);
             if (!shadow) b.transform.Find("Shadow").gameObject.SetActive(false);
             var face = b.transform.Find("Face");
             var img = Box(face, "Icon", fg, icon);

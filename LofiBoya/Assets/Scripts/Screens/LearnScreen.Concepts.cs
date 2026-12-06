@@ -61,27 +61,32 @@ namespace LofiBoya
 
         // ================= Zıtlar =================
 
-        static readonly string[] OppWords = { "hot", "cold", "full", "empty", "open", "closed" };
+        static readonly string[] OppWords = { "hot", "cold", "full", "empty", "open", "closed", "day", "night", "fast", "slow", "heavy", "light" };
         readonly List<int> _oppBag = new();
 
         static (Sprite a, Sprite b) OppSprites(int pair) => pair switch
         {
             0 => (LearnArt.HotCup, LearnArt.ColdGlass),
             1 => (LearnArt.JarFull, LearnArt.JarEmpty),
-            _ => (LearnArt.BoxOpen, LearnArt.BoxClosed),
+            2 => (LearnArt.BoxOpen, LearnArt.BoxClosed),
+            3 => (Emoji.Get("nature/sun_with_face"), Emoji.Get("nature/crescent_moon")),
+            4 => (Emoji.Get("animal/rabbit"), Emoji.Get("animal/turtle")),
+            _ => (Emoji.Get("animal/elephant"), Emoji.Get("animal/mouse")),
         };
 
         void OppositeRound()
         {
-            // torba: üç zıt çiftin hepsi sorulmadan tekrar gelmez
-            if (_oppBag.Count == 0) { _oppBag.AddRange(new[] { 0, 1, 2 }); Shuffle(_oppBag); }
+            // torba: tüm zıt çiftler sorulmadan hiçbiri tekrar gelmez (emojiler varsa 6 çift, yoksa 3 çift)
+            int pairCount = Emoji.Available ? 6 : 3;
+            if (_oppBag.Count == 0) { for (int p = 0; p < pairCount; p++) _oppBag.Add(p); Shuffle(_oppBag); }
             int pair = _oppBag[0];
             _oppBag.RemoveAt(0);
+            var (spA, spB) = OppSprites(pair);
+            if (spA == null || spB == null) { pair = 0; (spA, spB) = OppSprites(0); }
             bool wantA = Random.value < 0.5f;
             string want = OppWords[pair * 2 + (wantA ? 0 : 1)];
             _wantKey = "opp_" + want;
             _prompt.text = Loc.T("opp_q_" + want);
-            var (spA, spB) = OppSprites(pair);
 
             var order = new List<int> { 0, 1 };
             Shuffle(order);
@@ -259,7 +264,7 @@ namespace LofiBoya
             if (_seqNext < n) return;
             Celebrate(slot);
             _prompt.text = Loc.T("seq_done");
-            Later(2.6f, () => { if (this != null && _mode == Mode.Sequence) NextRound(); });
+            AdvanceRound(2.4f);
         }
 
         /// <summary>Bir boyama resminin boyanma aşamaları: çizgi, yarı boyalı, tam boyalı.</summary>

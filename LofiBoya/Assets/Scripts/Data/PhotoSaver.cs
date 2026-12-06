@@ -1,5 +1,8 @@
 using System;
 using System.IO;
+#if UNITY_IOS && !UNITY_EDITOR
+using System.Runtime.InteropServices;
+#endif
 using UnityEngine;
 
 namespace LofiBoya
@@ -10,6 +13,9 @@ namespace LofiBoya
     /// </summary>
     public static class PhotoSaver
     {
+#if UNITY_IOS && !UNITY_EDITOR
+        [DllImport("__Internal")] static extern void LofiBoya_SaveImageToPhotos(string path);
+#endif
         /// <returns>Kullanıcıya gösterilecek kısa mesaj.</returns>
         public static string Save(Texture2D image, string title)
         {
@@ -42,6 +48,15 @@ namespace LofiBoya
                 }
             }
             catch (Exception e) { Debug.LogWarning("Galeriye kaydedilemedi: " + e.Message); }
+#elif UNITY_IOS && !UNITY_EDITOR
+            try
+            {
+                var tmp = Path.Combine(Application.temporaryCachePath, file);
+                File.WriteAllBytes(tmp, png);
+                LofiBoya_SaveImageToPhotos(tmp);
+                return Loc.T("saved_gallery");
+            }
+            catch (Exception e) { Debug.LogWarning("iOS Galeriye kaydedilemedi: " + e.Message); }
 #endif
             try
             {

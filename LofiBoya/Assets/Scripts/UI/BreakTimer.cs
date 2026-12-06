@@ -23,6 +23,7 @@ namespace LofiBoya
         bool _warned;
         GameObject _overlay;
         Text _countdown;
+        RectTransform _barFill;
 
         static long Now => DateTimeOffset.UtcNow.ToUnixTimeSeconds();
 
@@ -52,6 +53,11 @@ namespace LofiBoya
                 {
                     _shownLeft = left;
                     _countdown.text = Loc.T("break_wait", $"{Math.Max(0, left) / 60}:{Math.Max(0, left) % 60:00}");
+                }
+                if (_barFill != null)
+                {
+                    float progress = 1f - Mathf.Clamp01(left / BreakSeconds);
+                    _barFill.anchorMax = new Vector2(Mathf.Max(0.06f, progress), 1f);
                 }
                 if (left <= 0) EndBreak(true);
                 return;
@@ -104,8 +110,12 @@ namespace LofiBoya
             dim.color = Theme.BgMid.WithAlpha(0f);
             Tween.To(dim, 0.6f, k => dim.color = Theme.BgMid.WithAlpha(0.97f * k));
 
-            var holder = UIKit.Node("Holder", ov);
-            holder.Place(new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(860, 1160));
+            var fit = UIKit.Node("Fit", ov);
+            fit.Place(new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(860, 1180));
+            float sc = Mathf.Max(0.4f, Mathf.Min(1f, (root.rect.height - 60f) / 1180f, (root.rect.width - 40f) / 860f));
+            fit.localScale = new Vector3(sc, sc, 1f);
+            var holder = UIKit.Node("Holder", fit);
+            holder.Place(new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(860, 1180));
             var card = UIKit.Card(holder, "Card", Theme.Card, 0.6f);
             ((RectTransform)card.transform.parent).Stretch();
             Tween.Pop(holder, 0.2f, 0.6f);
@@ -113,19 +123,36 @@ namespace LofiBoya
             var mascot = Mascot.Create(card.transform, 300, false);
             var mrt = (RectTransform)mascot.transform;
             mrt.anchorMin = mrt.anchorMax = new Vector2(0.5f, 1);
-            mrt.anchoredPosition = new Vector2(0, -230);
+            mrt.anchoredPosition = new Vector2(0, -220);
 
             var t = UIKit.Label(card.transform, Loc.T("break_title"), 84, Theme.Text, TextAnchor.MiddleCenter, FontStyle.Bold);
-            t.rectTransform.Band(true, 120, 420);
+            t.rectTransform.Band(true, 116, 405);
             t.resizeTextForBestFit = true;
             t.resizeTextMinSize = 48;
             t.resizeTextMaxSize = 84;
             var s = UIKit.Label(card.transform, Loc.T("break_sub"), 44, Theme.TextSoft);
-            s.rectTransform.Band(true, 200, 550, 50);
+            s.rectTransform.Band(true, 190, 525, 50);
             s.horizontalOverflow = HorizontalWrapMode.Wrap;
-            _countdown = UIKit.Label(card.transform, "", 52, Theme.Text, TextAnchor.MiddleCenter, FontStyle.Bold);
+            s.resizeTextForBestFit = true;
+            s.resizeTextMinSize = 28;
+            s.resizeTextMaxSize = 44;
+
+            // okuma bilmeyen çocuklar için görsel mola ilerleme çubuğu
+            var track = UIKit.Box(card.transform, "BreakTrack", Theme.Lavender.WithAlpha(0.35f), null, 1.8f);
+            track.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0, -760), new Vector2(580, 38));
+            var fill = UIKit.Box(track.transform, "Fill", Theme.Mint, null, 1.8f);
+            _barFill = fill.rectTransform;
+            _barFill.anchorMin = Vector2.zero;
+            _barFill.anchorMax = new Vector2(0.06f, 1f);
+            _barFill.offsetMin = _barFill.offsetMax = Vector2.zero;
+            var star = UIKit.Box(_barFill, "Star", Theme.Butter, Art.Star5);
+            star.type = Image.Type.Simple;
+            star.preserveAspect = true;
+            star.rectTransform.Place(new Vector2(1f, 0.5f), Vector2.zero, new Vector2(56, 56));
+
+            _countdown = UIKit.Label(card.transform, "", 48, Theme.Text, TextAnchor.MiddleCenter, FontStyle.Bold);
             _shownLeft = long.MinValue;
-            _countdown.rectTransform.Band(true, 80, 780);
+            _countdown.rectTransform.Band(true, 74, 815);
 
             var cont = UIKit.Button(card.transform, Loc.T("break_continue"), Theme.Paper, Theme.TextSoft, 36, () =>
                 ParentGate.Show(() => EndBreak(false)), 0.8f, false);
@@ -151,6 +178,7 @@ namespace LofiBoya
             var ov = _overlay;
             _overlay = null;
             _countdown = null;
+            _barFill = null;
             var cg = ov.AddComponent<CanvasGroup>();
             cg.blocksRaycasts = false;
             Tween.Fade(cg, 1f, 0f, 0.4f, () => { if (ov != null) Destroy(ov); });

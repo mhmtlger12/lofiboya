@@ -300,8 +300,8 @@ namespace LofiBoya
                 }
             }
 
-            // yaş etiketi
-            var pill = UIKit.Box(root, "Age", Darken(c, 0.25f).WithAlpha(0.6f), UIKit.Rounded, 0.6f);
+            // yaş etiketi (açık renkli kapaklarda da yüksek kontrast)
+            var pill = UIKit.Box(root, "Age", Darken(c, 0.45f).WithAlpha(0.82f), UIKit.Rounded, 0.6f);
             pill.rectTransform.Place(new Vector2(0.5f, 0f), new Vector2(30, 130), new Vector2(220, 70));
             var age = UIKit.Label(pill.transform, Loc.T("age_tag", 3 + book.Age * 2), 38, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
             age.rectTransform.Stretch();
@@ -318,7 +318,7 @@ namespace LofiBoya
         public static void End(RectTransform root, Books.Book book, Texture2D art)
         {
             Paper(root);
-            var end = UIKit.Label(root, Loc.T("the_end"), 150, Theme.AccentDark, TextAnchor.MiddleCenter, FontStyle.Bold);
+            var end = UIKit.Label(root, Loc.T("the_end"), 150, Theme.AccentButton, TextAnchor.MiddleCenter, FontStyle.Bold);
             end.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(16, -250), new Vector2(820, 220));
             var sh = end.gameObject.AddComponent<Shadow>();
             sh.effectColor = Theme.Butter;

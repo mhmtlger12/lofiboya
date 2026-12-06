@@ -316,6 +316,16 @@ namespace LofiBoya
             var opts = new List<int> { 0, 1, 2 };
             if (SaveSystem.AgeBand == 0) opts.RemoveAt(Random.Range(1, 3));
             Shuffle(opts);
+            // Her seçenek için görsel emoji ipucu (1. sınıf okuyucuları için de görsel destek)
+            static string ActionEmoji(int qIdx, int opt) => (qIdx, opt) switch
+            {
+                (0, 0) => "nature/wind_face", (0, 1) => "face/angry_face", (0, 2) => "play/teddy_bear",
+                (1, 0) => "face/smiling_face_with_open_hands", (1, 1) => "face/grinning_squinting_face", (1, 2) => "symbol/right_arrow",
+                (2, 0) => "people/woman", (2, 1) => "face/shushing_face", (2, 2) => "face/fearful_face",
+                (3, 0) => "people/handshake", (3, 1) => "face/angry_face", (3, 2) => "face/pouting_face",
+                (4, 0) => "face/red_heart", (4, 1) => "face/grinning_face", (4, 2) => "face/zipper-mouth_face",
+                (5, 0) => "people/waving_hand", (5, 1) => "face/grinning_squinting_face", _ => "symbol/cross_mark",
+            };
             for (int i = 0; i < opts.Count; i++)
             {
                 int o = opts[i];
@@ -328,7 +338,17 @@ namespace LofiBoya
                 label.resizeTextForBestFit = true;
                 label.resizeTextMinSize = 30;
                 label.resizeTextMaxSize = 50;
-                label.rectTransform.Stretch(30, 10, 30, 10);
+                Sprite emoSp = Emoji.Available ? Emoji.Get(ActionEmoji(q, o)) : null;
+                if (emoSp != null)
+                {
+                    var ic = UIKit.Box(bt.transform.Find("Face"), "Icon", Color.white, emoSp);
+                    ic.type = Image.Type.Simple;
+                    ic.preserveAspect = true;
+                    ic.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(72, 0), new Vector2(92, 92));
+                    label.alignment = TextAnchor.MiddleLeft;
+                    label.rectTransform.Stretch(138, 10, 28, 10);
+                }
+                else label.rectTransform.Stretch(30, 10, 30, 10);
                 bool right = o == 0;
                 bt.onClick.AddListener(() =>
                 {
@@ -773,7 +793,7 @@ namespace LofiBoya
                         Stats.Done("memory");
                         Celebrate(_prompt.rectTransform);
                         _prompt.text = Loc.T("memory_done");
-                        Later(2.6f, () => { if (this != null && _mode == Mode.Memory) NextRound(); });
+                        AdvanceRound(2.4f);
                     }
                 }
                 else

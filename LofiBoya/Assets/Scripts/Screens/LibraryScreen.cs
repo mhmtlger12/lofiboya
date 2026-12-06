@@ -10,7 +10,7 @@ namespace LofiBoya
     /// </summary>
     public class LibraryScreen : MonoBehaviour, IScreen
     {
-        enum Filter { All, Little, Big, Bedtime }
+        enum Filter { All, Little, Big, Older, Bedtime }
 
         readonly Dictionary<string, Texture2D> _covers = new();   // çizilen kapaklar: filtre değişince yeniden çizilmez
         readonly HashSet<string> _painting = new();               // kuyrukta/boyanmakta olanlar: çift istek gitmesin
@@ -37,21 +37,22 @@ namespace LofiBoya
             sub.rectTransform.Band(true, 60, 305, 60);
             Fit(sub, 26, 42);
 
-            // raf filtresi: Tümü · 3+ · 5+ · Uyku vakti
+            // raf filtresi: Tümü · 3+ · 5+ · 7+ · Uyku vakti (çocuk parmağına uygun 106 px yükseklik)
             var chips = UIKit.Node("Filters", root);
-            chips.Band(true, 84, 382, 40);
+            chips.Band(true, 106, 380, 30);
             var hl = chips.gameObject.AddComponent<HorizontalLayoutGroup>();
-            hl.spacing = 16;
+            hl.spacing = 12;
             hl.childAlignment = TextAnchor.MiddleCenter;
             hl.childControlWidth = hl.childControlHeight = true;
             hl.childForceExpandWidth = hl.childForceExpandHeight = true;
             Chip(chips, Filter.All, Loc.T("filter_all"));
             Chip(chips, Filter.Little, Loc.T("age_tag", 3));
             Chip(chips, Filter.Big, Loc.T("age_tag", 5));
+            Chip(chips, Filter.Older, Loc.T("age_tag", 7));
             Chip(chips, Filter.Bedtime, Loc.T("filter_sleep"));
 
             // kaydırılabilir raf
-            var scrollRt = UIKit.Node("Scroll", root).Stretch(20, 486, 20, 0);
+            var scrollRt = UIKit.Node("Scroll", root).Stretch(20, 504, 20, 0);
             var sr = scrollRt.gameObject.AddComponent<ScrollRect>();
             _scroll = sr;
             sr.horizontal = false;
@@ -110,7 +111,8 @@ namespace LofiBoya
         bool Shows(Books.Book b) => _filter switch
         {
             Filter.Little => b.Age == 0,
-            Filter.Big => b.Age >= 1,
+            Filter.Big => b.Age == 1,
+            Filter.Older => b.Age >= 2,
             Filter.Bedtime => b.Sleepy,
             _ => true,
         };
@@ -286,14 +288,16 @@ namespace LofiBoya
                 }
             }
 
-            // başlık
-            var title = UIKit.Label(face.transform, "", 40, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
+            // başlık: açık renkli kapaklarda (sarı, açık yeşil vb.) kontrast için koyu mor metin
+            float coverLuma = c.r * 0.299f + c.g * 0.587f + c.b * 0.114f;
+            bool lightCover = coverLuma > 0.62f;
+            var title = UIKit.Label(face.transform, "", 40, lightCover ? Theme.Text : Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
             title.rectTransform.Stretch(30, ph + 44, 14, 16);
             title.lineSpacing = 0.85f;
             if (Loc.IsArabic) BookPages.ArabicFit(title, book.Title, 40, 22);
             else { Fit(title, 22, 40); title.text = book.Title; }
             var tsh = title.gameObject.AddComponent<Shadow>();
-            tsh.effectColor = Color.Lerp(c, Theme.Text, 0.5f).WithAlpha(0.6f);
+            tsh.effectColor = lightCover ? Color.white.WithAlpha(0.55f) : Color.Lerp(c, Theme.Text, 0.5f).WithAlpha(0.6f);
             tsh.effectDistance = new Vector2(0, -3);
 
             var sheen = Raw(face.transform, "Sheen", PageStudio.Sheen, Color.white.WithAlpha(0.28f));

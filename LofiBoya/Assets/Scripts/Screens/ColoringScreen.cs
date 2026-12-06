@@ -59,13 +59,13 @@ namespace LofiBoya
             public bool Hold; // kutunun içinde bekle (sıralı çıkış animasyonu)
         }
 
-        const float CrayonW = 66f, CrayonH = 264f, CrayonRest = 40f, CrayonUp = 112f;
-        // Kalem başına en az dokunma genişliği (kanvas birimi). 12 kalem sığmazsa sıra yatay kayar:
-        // telefonda kalem başına ~8 mm dokunma alanı (eskiden ~5 mm, küçük parmakla komşu renge basılıyordu).
-        const float MinSlot = 118f;
+        const float CrayonW = 68f, CrayonH = 264f, CrayonRest = 40f, CrayonUp = 112f;
+        // Kalem başına en az dokunma genişliği (kanvas birimi, ~44–49 dp). 12 kalem sığmazsa sıra yatay kayar.
+        const float MinSlot = 128f;
         // Tuval ile kalem kutusu arasındaki şerit: ilerleme çubuğu, neredeyse bitince "Bitir" butonu
-        const float CardBottom = 700f, StripY = 633f;
+        const float CardBottom = 710f, StripY = 642f;
         ScrollRect _crayonScroll;
+        float _lastCanvasW;
 
         bool _counted;
         Coroutine _progTween;
@@ -153,35 +153,35 @@ namespace LofiBoya
 
         void BuildTopBar(RectTransform root)
         {
-            var back = UIKit.CircleButton(root, "‹", Theme.Card, Theme.Text, 116, 90, Exit);
-            ((RectTransform)back.transform).Place(new Vector2(0, 1), new Vector2(100, -100), new Vector2(116, 116));
+            var back = UIKit.CircleButton(root, "‹", Theme.Card, Theme.Text, 118, 90, Exit, 10f);
+            ((RectTransform)back.transform).Place(new Vector2(0, 1), new Vector2(92, -100), new Vector2(118, 118));
 
-            // Sağdan sola: ipucu, geri al, temizle, müzik — hepsi çizilmiş ikonlu yuvarlak butonlar
-            const float size = 100f, gap = 112f;
+            // Sağdan sola: ipucu, geri al, temizle, müzik — hit kutuları birbirine taşmayacak şekilde aralıklı (104 + 2*10 = 124 < 126)
+            const float size = 104f, gap = 126f, pad = 10f;
             var hint = UIKit.IconButton(root, Art.Bulb, Theme.Butter, Theme.Text, size, () =>
             {
                 if (!_canvas.ShowHint()) Popup.Toast(Loc.T("all_painted"));
-            }, 0.56f);
-            ((RectTransform)hint.transform).Place(new Vector2(1, 1), new Vector2(-90, -100), new Vector2(size, size));
+            }, 0.56f, true, pad);
+            ((RectTransform)hint.transform).Place(new Vector2(1, 1), new Vector2(-78, -100), new Vector2(size, size));
             A11y.Label(hint, Loc.T("a11y_hint"));
 
-            _undoBtn = UIKit.IconButton(root, Art.UndoIcon, Theme.Card, Theme.Text, size, () => _canvas.Undo(), 0.5f);
-            ((RectTransform)_undoBtn.transform).Place(new Vector2(1, 1), new Vector2(-90 - gap, -100), new Vector2(size, size));
+            _undoBtn = UIKit.IconButton(root, Art.UndoIcon, Theme.Card, Theme.Text, size, () => _canvas.Undo(), 0.5f, true, pad);
+            ((RectTransform)_undoBtn.transform).Place(new Vector2(1, 1), new Vector2(-78 - gap, -100), new Vector2(size, size));
             A11y.Label(_undoBtn, Loc.T("a11y_undo"));
 
-            var clear = UIKit.IconButton(root, Art.Trash, Theme.Card, Theme.Text, size, AskClear, 0.5f);
-            ((RectTransform)clear.transform).Place(new Vector2(1, 1), new Vector2(-90 - gap * 2, -100), new Vector2(size, size));
+            var clear = UIKit.IconButton(root, Art.Trash, Theme.Card, Theme.Text, size, AskClear, 0.5f, true, pad);
+            ((RectTransform)clear.transform).Place(new Vector2(1, 1), new Vector2(-78 - gap * 2, -100), new Vector2(size, size));
             A11y.Label(clear, Loc.T("a11y_clear"));
 
-            var music = UIKit.IconButton(root, Art.Note, Theme.Card, Theme.Text, size, () => Popup.Toast(Sfx.MusicButton()), 0.48f);
-            ((RectTransform)music.transform).Place(new Vector2(1, 1), new Vector2(-90 - gap * 3, -100), new Vector2(size, size));
+            var music = UIKit.IconButton(root, Art.Note, Theme.Card, Theme.Text, size, () => Popup.Toast(Sfx.MusicButton()), 0.48f, true, pad);
+            ((RectTransform)music.transform).Place(new Vector2(1, 1), new Vector2(-78 - gap * 3, -100), new Vector2(size, size));
             A11y.Label(music, Loc.T("a11y_music"));
 
             var title = UIKit.Label(root, _level.IsBlank ? Loc.T("blank_page") : Names.LevelTitle(Id), 46, Theme.Text, TextAnchor.MiddleLeft, FontStyle.Bold);
             title.rectTransform.anchorMin = title.rectTransform.anchorMax = new Vector2(0, 1);
             title.rectTransform.pivot = new Vector2(0, 0.5f);
-            title.rectTransform.anchoredPosition = new Vector2(180, -100);
-            title.rectTransform.sizeDelta = new Vector2(400, 110);
+            title.rectTransform.anchoredPosition = new Vector2(166, -100);
+            title.rectTransform.sizeDelta = new Vector2(380, 110);
             title.horizontalOverflow = HorizontalWrapMode.Wrap;
             title.verticalOverflow = VerticalWrapMode.Truncate;
             title.lineSpacing = 0.9f;
@@ -265,23 +265,24 @@ namespace LofiBoya
 
             _cardFace.color = _canvas.BorderColor;
 
-            // Sağ alt: yalnızca yakınlaştırınca çıkan "resmi sığdır" butonu
-            var fitBtn = UIKit.IconButton(card.transform, Art.Fit, Theme.Card.WithAlpha(0.95f), Theme.Text, 92, () => _canvas.ResetView(), 0.5f);
+            // Sağ alt: yalnızca yakınlaştırınca çıkan "resmi sığdır" butonu (solak modda sol altta)
+            bool leftHand = SaveSystem.LeftHanded;
+            var fitBtn = UIKit.IconButton(card.transform, Art.Fit, Theme.Card.WithAlpha(0.95f), Theme.Text, 116, () => _canvas.ResetView(), 0.5f);
             _fitBtn = (RectTransform)fitBtn.transform;
             A11y.Label(fitBtn, Loc.T("a11y_fit"));
-            _fitBtn.anchorMin = _fitBtn.anchorMax = new Vector2(1, 0);
-            _fitBtn.anchoredPosition = new Vector2(-72, 72);
+            _fitBtn.anchorMin = _fitBtn.anchorMax = new Vector2(leftHand ? 0 : 1, 0);
+            _fitBtn.anchoredPosition = new Vector2(leftHand ? 80 : -80, 80);
             _fitBtn.gameObject.SetActive(false);
 
-            // Sol kenar: kalem kalınlığı (kalem/silgi seçiliyken görünür)
+            // Kalem kalınlığı: sağlakta sol kenarda, solakta sağ kenarda (avuç içi çarpmasın)
             _sizePicker = UIKit.Node("SizePicker", card.transform);
-            _sizePicker.anchorMin = _sizePicker.anchorMax = new Vector2(0, 0.5f);
-            _sizePicker.pivot = new Vector2(0, 0.5f);
-            _sizePicker.anchoredPosition = new Vector2(26, 30);
-            _sizePicker.sizeDelta = new Vector2(96, 300);
+            _sizePicker.anchorMin = _sizePicker.anchorMax = new Vector2(leftHand ? 1 : 0, 0.5f);
+            _sizePicker.pivot = new Vector2(leftHand ? 1 : 0, 0.5f);
+            _sizePicker.anchoredPosition = new Vector2(leftHand ? -22 : 22, 30);
+            _sizePicker.sizeDelta = new Vector2(112, 336);
             var pill = UIKit.Card(_sizePicker, "Pill", Theme.Paper.WithAlpha(0.97f), 0.5f, 3f);
             ((RectTransform)pill.transform.parent).Stretch();
-            float[] dotSizes = { 18, 32, 50 };
+            float[] dotSizes = { 20, 36, 56 };
             for (int i = 0; i < 3; i++)
             {
                 int idx = i;
@@ -291,9 +292,9 @@ namespace LofiBoya
                 cell.offsetMin = cell.offsetMax = Vector2.zero;
                 var hit = cell.gameObject.AddComponent<Image>();
                 hit.color = Color.clear;
-                var ring = UIKit.Box(cell, "Ring", Theme.Accent, UIKit.Ring);
+                var ring = UIKit.Box(cell, "Ring", Theme.AccentButton, UIKit.Ring);
                 ring.type = Image.Type.Simple;
-                ring.rectTransform.Place(new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(78, 78));
+                ring.rectTransform.Place(new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(88, 88));
                 var dot = UIKit.Box(cell, "Dot", Theme.TextSoft, UIKit.Circle);
                 dot.type = Image.Type.Simple;
                 dot.rectTransform.Place(new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(dotSizes[i], dotSizes[i]));
@@ -305,11 +306,10 @@ namespace LofiBoya
             }
             SelectSize(Mathf.Clamp(SaveSystem.BrushSize, 0, 2));
 
-            // Sol kenar (kova seçiliyken): sihirli boyalar
-            _magicPicker = SidePill(card.transform, "MagicPicker", true, MagicPaint.Count, _magicItems, i => { SelectMagic(i, true); },
+            // Sihirli boyalar (kova seçiliyken) ve damga şekilleri (damga seçiliyken): solak modda karşı kenarlara geçer
+            _magicPicker = SidePill(card.transform, "MagicPicker", !leftHand, MagicPaint.Count, _magicItems, i => { SelectMagic(i, true); },
                 i => i == 0 ? Loc.T("magic_normal_say") : Loc.T("magic_say", Loc.T("magic_" + i)));
-            // Sağ kenar (damga seçiliyken): şekiller
-            _stampPicker = SidePill(card.transform, "StampPicker", false, Art.Stamps.Length, _stampItems, i => SelectStamp(i, true),
+            _stampPicker = SidePill(card.transform, "StampPicker", leftHand, Art.Stamps.Length, _stampItems, i => SelectStamp(i, true),
                 i => Loc.T("a11y_tool_3") + ": " + Loc.T("stamp_" + i));
             var stamps = Art.Stamps;
             for (int i = 0; i < stamps.Length; i++) { _stampItems[i].img.sprite = stamps[i]; _stampItems[i].img.preserveAspect = true; }
@@ -319,12 +319,12 @@ namespace LofiBoya
 
         RectTransform SidePill(Transform parent, string name, bool left, int count, List<(Image img, Image ring)> items, System.Action<int> onPick, System.Func<int, string> label)
         {
-            const float cellH = 92f;
+            const float cellH = 106f;
             var rt = UIKit.Node(name, parent);
             rt.anchorMin = rt.anchorMax = new Vector2(left ? 0 : 1, 0.5f);
             rt.pivot = new Vector2(left ? 0 : 1, 0.5f);
-            rt.anchoredPosition = new Vector2(left ? 26 : -26, 30);
-            rt.sizeDelta = new Vector2(100, cellH * count + 20);
+            rt.anchoredPosition = new Vector2(left ? 22 : -22, 30);
+            rt.sizeDelta = new Vector2(112, cellH * count + 20);
             var pill = UIKit.Card(rt, "Pill", Theme.Paper.WithAlpha(0.97f), 0.5f, 3f);
             ((RectTransform)pill.transform.parent).Stretch();
             for (int i = 0; i < count; i++)
@@ -332,16 +332,16 @@ namespace LofiBoya
                 int idx = i;
                 var cell = UIKit.Node("Item", pill.transform);
                 cell.anchorMin = cell.anchorMax = new Vector2(0.5f, 1f);
-                cell.sizeDelta = new Vector2(96, cellH);
+                cell.sizeDelta = new Vector2(108, cellH);
                 cell.anchoredPosition = new Vector2(0, -10 - cellH * (i + 0.5f));
                 var hit = cell.gameObject.AddComponent<Image>();
                 hit.color = Color.clear;
-                var ring = UIKit.Box(cell, "Ring", Theme.Accent, UIKit.Ring);
+                var ring = UIKit.Box(cell, "Ring", Theme.AccentButton, UIKit.Ring);
                 ring.type = Image.Type.Simple;
-                ring.rectTransform.Place(new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(84, 84));
+                ring.rectTransform.Place(new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(92, 92));
                 var img = UIKit.Box(cell, "Img", Color.white, UIKit.Circle);
                 img.type = Image.Type.Simple;
-                img.rectTransform.Place(new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(64, 64));
+                img.rectTransform.Place(new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(72, 72));
                 var b = cell.gameObject.AddComponent<Button>();
                 b.transition = Selectable.Transition.None;
                 b.onClick.AddListener(() => { Sfx.Tap(); onPick(idx); });
@@ -431,24 +431,24 @@ namespace LofiBoya
         {
             var panel = UIKit.Card(root, "Palette", Theme.Card.WithAlpha(0.96f), 0.6f);
             var panelRt = (RectTransform)panel.transform.parent;
-            panelRt.Band(false, 540, 26, 26);
+            panelRt.Band(false, 556, 22, 22);
 
-            // ---- Araçlar: kova / kalem / silgi ----
+            // ---- Araçlar: kova / kalem / silgi / damga / 123 (çocuk parmağına uygun büyütülmüş hedefler) ----
             var tools = UIKit.Box(panel.transform, "Tools", Theme.Paper, null, 0.5f);
             var trt = tools.rectTransform;
             trt.anchorMin = trt.anchorMax = new Vector2(0, 1);
             trt.pivot = new Vector2(0, 1);
-            trt.anchoredPosition = new Vector2(22, -20);
-            trt.sizeDelta = new Vector2(500, 100);
-            Sprite[] icons = { Art.Bucket, Art.Pencil, Art.Eraser, Art.Heart };
+            trt.anchoredPosition = new Vector2(16, -16);
+            trt.sizeDelta = new Vector2(560, 114);
+            Sprite[] icons = { Art.Bucket, Art.Pencil, Art.Eraser, Art.Star5 };
             for (int i = 0; i < 4; i++)
             {
                 int idx = i;
                 var cell = UIKit.Node("Tool", tools.transform);
                 cell.anchorMin = new Vector2(i / 5f, 0);
                 cell.anchorMax = new Vector2((i + 1) / 5f, 1);
-                cell.offsetMin = new Vector2(6, 6);
-                cell.offsetMax = new Vector2(-6, -6);
+                cell.offsetMin = new Vector2(4, 4);
+                cell.offsetMax = new Vector2(-4, -4);
                 var bg = cell.gameObject.AddComponent<Image>();
                 bg.sprite = UIKit.Rounded;
                 bg.type = Image.Type.Sliced;
@@ -456,7 +456,7 @@ namespace LofiBoya
                 var icon = UIKit.Box(cell, "Icon", Theme.Text, icons[i]);
                 icon.type = Image.Type.Simple;
                 icon.preserveAspect = true;
-                icon.rectTransform.Place(new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(58, 58));
+                icon.rectTransform.Place(new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(64, 64));
                 var b = cell.gameObject.AddComponent<Button>();
                 b.transition = Selectable.Transition.None;
                 b.onClick.AddListener(() => { Sfx.Tap(); SelectTool((Tool)idx, true); });
@@ -465,18 +465,18 @@ namespace LofiBoya
                 _toolButtons.Add((bg, icon));
             }
             {
-                // 4. düğme: sayılı boyama (1-2-3)
+                // 5. düğme: sayılı boyama (1-2-3)
                 var cell = UIKit.Node("Numbers", tools.transform);
                 cell.anchorMin = new Vector2(4 / 5f, 0);
                 cell.anchorMax = new Vector2(1, 1);
-                cell.offsetMin = new Vector2(6, 6);
-                cell.offsetMax = new Vector2(-6, -6);
+                cell.offsetMin = new Vector2(4, 4);
+                cell.offsetMax = new Vector2(-4, -4);
                 _numBtnBg = cell.gameObject.AddComponent<Image>();
                 _numBtnBg.sprite = UIKit.Rounded;
                 _numBtnBg.type = Image.Type.Sliced;
                 _numBtnBg.pixelsPerUnitMultiplier = 0.55f;
                 _numBtnBg.color = Color.clear;
-                _numBtnText = UIKit.Label(cell, "123", 34, Theme.Text, TextAnchor.MiddleCenter, FontStyle.Bold);
+                _numBtnText = UIKit.Label(cell, "123", 36, Theme.Text, TextAnchor.MiddleCenter, FontStyle.Bold);
                 _numBtnText.rectTransform.Stretch();
                 var b = cell.gameObject.AddComponent<Button>();
                 b.transition = Selectable.Transition.None;
@@ -485,14 +485,14 @@ namespace LofiBoya
                 cell.gameObject.AddComponent<PressFeedback>();
             }
 
-            // ---- Palet sekmeleri (yatay kaydırılır) ----
+            // ---- Palet sekmeleri (yatay kaydırılır; okuma bilmeyen çocuklar için 3 renkli mini nokta önizlemesi) ----
             var tabScrollRt = UIKit.Node("PaletteTabs", panel.transform);
             tabScrollRt.anchorMin = new Vector2(0, 1);
             tabScrollRt.anchorMax = new Vector2(1, 1);
             tabScrollRt.pivot = new Vector2(0.5f, 1);
-            tabScrollRt.offsetMin = new Vector2(538, -120);
+            tabScrollRt.offsetMin = new Vector2(582, -130);
             _paletteScroll = tabScrollRt;
-            tabScrollRt.offsetMax = new Vector2(-16, -20);
+            tabScrollRt.offsetMax = new Vector2(-14, -16);
             var sr = tabScrollRt.gameObject.AddComponent<ScrollRect>();
             sr.vertical = false;
             sr.movementType = ScrollRect.MovementType.Elastic;
@@ -507,7 +507,7 @@ namespace LofiBoya
             _paletteTabs.offsetMin = _paletteTabs.offsetMax = Vector2.zero;
             var h = _paletteTabs.gameObject.AddComponent<HorizontalLayoutGroup>();
             h.spacing = 12;
-            h.padding = new RectOffset(6, 6, 12, 12);
+            h.padding = new RectOffset(6, 6, 8, 8);
             h.childControlWidth = h.childControlHeight = true;
             h.childForceExpandWidth = false;
             _paletteTabs.gameObject.AddComponent<ContentSizeFitter>().horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
@@ -518,10 +518,19 @@ namespace LofiBoya
                 var bg = UIKit.Box(_paletteTabs, "Tab", Theme.Paper, null, 0.9f);
                 bg.raycastTarget = true;
                 var le = bg.gameObject.AddComponent<LayoutElement>();
-                le.preferredWidth = 50 + Loc.T("pal_" + i).Length * 21;
-                le.preferredHeight = 76;
-                var lbl = UIKit.Label(bg.transform, Loc.T("pal_" + i), 32, Theme.Text, TextAnchor.MiddleCenter, FontStyle.Bold);
-                lbl.rectTransform.Stretch();
+                le.preferredWidth = Mathf.Max(156f, 54 + Loc.T("pal_" + i).Length * 20);
+                le.preferredHeight = 98;
+                // 3 renkli mini nokta: okuma bilmeyen çocuk paletin renklerini bakarak tanır
+                var pcols = Theme.Palettes[i].Colors;
+                int[] pick = { 0, Mathf.Min(3, pcols.Length - 1), Mathf.Min(6, pcols.Length - 1) };
+                for (int d = 0; d < 3; d++)
+                {
+                    var dot = UIKit.Box(bg.transform, "Dot", pcols[pick[d]], UIKit.Circle);
+                    dot.type = Image.Type.Simple;
+                    dot.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2((d - 1) * 28f, -22f), new Vector2(22, 22));
+                }
+                var lbl = UIKit.Label(bg.transform, Loc.T("pal_" + i), 30, Theme.Text, TextAnchor.MiddleCenter, FontStyle.Bold);
+                lbl.rectTransform.Stretch(8, 34, 8, 4);
                 var b = bg.gameObject.AddComponent<Button>();
                 b.transition = Selectable.Transition.None;
                 b.onClick.AddListener(() => { Sfx.Tap(); SelectPalette(idx, true); });
@@ -529,7 +538,7 @@ namespace LofiBoya
             }
 
             // ---- Boya kalemi kutusu ----
-            var area = UIKit.Node("CrayonBox", panel.transform).Stretch(16, 132, 16, 0);
+            var area = UIKit.Node("CrayonBox", panel.transform).Stretch(16, 138, 16, 0);
             area.gameObject.AddComponent<RectMask2D>();
             _crayonRow = UIKit.Node("Crayons", area).Stretch(10, 0, 10, 0);
             // kalemler sığmazsa parmakla yana kaydırılır (dokunma alanları küçülmesin diye)
@@ -565,12 +574,14 @@ namespace LofiBoya
                 d.rectTransform.anchorMax = new Vector2((i + 1) / 26f - 0.012f, 1);
                 d.rectTransform.offsetMin = d.rectTransform.offsetMax = Vector2.zero;
             }
-            _boxLabel = UIKit.Label(box.transform, "", 40, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
+            // Lavanta üstünde koyu mor metin: WCAG AA kontrast (4.13:1, eski beyaz 1.88:1 idi)
+            _boxLabel = UIKit.Label(box.transform, "", 40, Theme.Text, TextAnchor.MiddleCenter, FontStyle.Bold);
             _boxLabel.rectTransform.Stretch(0, 40, 0, 6);
             var lblShadow = _boxLabel.gameObject.AddComponent<Shadow>();
-            lblShadow.effectColor = Theme.Text.WithAlpha(0.25f);
-            lblShadow.effectDistance = new Vector2(0, -3);
+            lblShadow.effectColor = Color.white.WithAlpha(0.45f);
+            lblShadow.effectDistance = new Vector2(0, -2);
 
+            _lastCanvasW = App.I != null ? App.I.CanvasWidth : 1080f;
             _palette = Mathf.Clamp(SaveSystem.PaletteIndex, 0, Theme.Palettes.Length - 1);
             SelectPalette(_palette, false);
         }
@@ -953,8 +964,8 @@ namespace LofiBoya
             // Neredeyse bitince (ya da kalemle çalışırken) "Bitir" her zaman ulaşılabilir olsun
             bool showFinish = (_level.IsBlank ? _canvas.HasPaint || p > 0 : p >= 0.8f) && !_completedShown;
 
-            // boyama günleri koleksiyonu: bugün ilk kez boyadıysa bir gün eklenir
-            if (_ready && SaveSystem.RecordPlay())
+            // boyama günleri koleksiyonu: bugün ilk kez boyadıysa bir gün eklenir (sınıf modunda bildirim çıkmaz)
+            if (_ready && !SaveSystem.ClassroomMode && SaveSystem.RecordPlay())
             {
                 int streak = SaveSystem.DaysColored;
                 if (streak >= 2)
@@ -990,6 +1001,11 @@ namespace LofiBoya
 
         void Update()
         {
+            if (App.I != null && Mathf.Abs(App.I.CanvasWidth - _lastCanvasW) > 1f)
+            {
+                _lastCanvasW = App.I.CanvasWidth;
+                SelectPalette(_palette, false);
+            }
             AnimateCrayons(Mathf.Min(Time.unscaledDeltaTime, 1f / 30f));
             // tuvalin kenarındaki seçiciler (kalınlık, sihirli boya, damga) çizerken saydamlaşır ve dokunuşu engellemez
             if (_canvas != null)
@@ -1219,24 +1235,32 @@ namespace LofiBoya
             grt.sizeDelta = new Vector2(230, 140);
             grt.anchoredPosition = new Vector2(-255, 120);
 
-            // Kaydet: telefonun galerisine
+            // Kaydet: telefonun galerisine (sınıf modunda cihaz galerisine kayıt kapalı)
             Button save = null;
-            save = UIKit.Button(card.transform, Loc.T("save"), Theme.Butter, Theme.Text, 40, () => SaveToPhotos(save));
-            var srt = (RectTransform)save.transform;
-            srt.anchorMin = srt.anchorMax = new Vector2(0.5f, 0);
-            srt.sizeDelta = new Vector2(240, 140);
-            srt.anchoredPosition = new Vector2(0, 120);
-            var stxt = UIKit.ButtonText(save);
-            stxt.rectTransform.offsetMin = new Vector2(62, 0);
-            var dl = UIKit.Box(save.transform.Find("Face"), "Icon", Theme.Text, Art.Download);
-            dl.type = Image.Type.Simple;
-            dl.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(52, 0), new Vector2(46, 46));
+            if (!SaveSystem.ClassroomMode)
+            {
+                save = UIKit.Button(card.transform, Loc.T("save"), Theme.Butter, Theme.Text, 40, () => SaveToPhotos(save));
+                var srt = (RectTransform)save.transform;
+                srt.anchorMin = srt.anchorMax = new Vector2(0.5f, 0);
+                srt.sizeDelta = new Vector2(240, 140);
+                srt.anchoredPosition = new Vector2(0, 120);
+                var stxt = UIKit.ButtonText(save);
+                stxt.rectTransform.offsetMin = new Vector2(62, 0);
+                var dl = UIKit.Box(save.transform.Find("Face"), "Icon", Theme.Text, Art.Download);
+                dl.type = Image.Type.Simple;
+                dl.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(52, 0), new Vector2(46, 46));
+            }
+            else
+            {
+                grt.anchoredPosition = new Vector2(-150, 120);
+                grt.sizeDelta = new Vector2(280, 140);
+            }
 
             var next = UIKit.Button(card.transform, _level.IsBlank ? Loc.T("gallery_next") : Loc.T("next"), Theme.AccentButton, Color.white, 44, NextLevel);
             var nrt = (RectTransform)next.transform;
             nrt.anchorMin = nrt.anchorMax = new Vector2(0.5f, 0);
-            nrt.sizeDelta = new Vector2(230, 140);
-            nrt.anchoredPosition = new Vector2(255, 120);
+            nrt.sizeDelta = new Vector2(SaveSystem.ClassroomMode ? 280 : 230, 140);
+            nrt.anchoredPosition = new Vector2(SaveSystem.ClassroomMode ? 150 : 255, 120);
             if (_level.IsBlank) gallery.gameObject.SetActive(false);
 
             // Pofuduk kartın köşesinde sevinçten zıplar

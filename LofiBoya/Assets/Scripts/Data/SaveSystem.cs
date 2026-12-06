@@ -366,6 +366,58 @@ namespace LofiBoya
             set { PlayerPrefs.SetInt("leftHanded", value ? 1 : 0); PlayerPrefs.Save(); }
         }
 
+        /// <summary>Sınıf modu: ortak tablette yıldız/seri bildirimlerini ve dış galeriye fotoğraf kaydını gizler.</summary>
+        public static bool ClassroomMode
+        {
+            get => PlayerPrefs.GetInt("classroomMode", 0) == 1;
+            set { PlayerPrefs.SetInt("classroomMode", value ? 1 : 0); PlayerPrefs.Save(); }
+        }
+
+        /// <summary>KVKK silme hakkı / sınıf tableti sıfırlama: tüm çizimler, ilerleme, yıldızlar ve rapor verisi silinir.</summary>
+        public static void ClearAllData()
+        {
+            WaitAll();
+            lock (_lock) _queued.Clear();
+            try
+            {
+                if (Directory.Exists(Dir))
+                {
+                    foreach (var f in Directory.GetFiles(Dir)) File.Delete(f);
+                }
+            }
+            catch (Exception e) { Debug.LogWarning("Kayıtlar silinemedi: " + e.Message); }
+
+            // Dil ve erişilebilirlik tercihlerini koru; çocuk kullanım verilerini tamamen temizle
+            string keepLang = PlayerPrefs.GetString("lang", "auto");
+            int keepMusic = PlayerPrefs.GetInt("music", 1);
+            int keepSound = PlayerPrefs.GetInt("sound", 1);
+            int keepHaptics = PlayerPrefs.GetInt("haptics", 1);
+            int keepCalm = PlayerPrefs.GetInt("calm", 0);
+            int keepColor = PlayerPrefs.GetInt("colorAssist", 0);
+            int keepInside = PlayerPrefs.GetInt("pencilInside", 1);
+            int keepEasyTrace = PlayerPrefs.GetInt("easyTrace", 0);
+            int keepLeft = PlayerPrefs.GetInt("leftHanded", 0);
+            int keepBreak = PlayerPrefs.GetInt("breakMin", 0);
+            int keepAge = PlayerPrefs.GetInt("ageBand", 0);
+            bool hadAge = PlayerPrefs.HasKey("ageBand");
+            int keepClass = PlayerPrefs.GetInt("classroomMode", 0);
+
+            PlayerPrefs.DeleteAll();
+            PlayerPrefs.SetString("lang", keepLang);
+            PlayerPrefs.SetInt("music", keepMusic);
+            PlayerPrefs.SetInt("sound", keepSound);
+            PlayerPrefs.SetInt("haptics", keepHaptics);
+            PlayerPrefs.SetInt("calm", keepCalm);
+            PlayerPrefs.SetInt("colorAssist", keepColor);
+            PlayerPrefs.SetInt("pencilInside", keepInside);
+            PlayerPrefs.SetInt("easyTrace", keepEasyTrace);
+            PlayerPrefs.SetInt("leftHanded", keepLeft);
+            PlayerPrefs.SetInt("breakMin", keepBreak);
+            if (hadAge) PlayerPrefs.SetInt("ageBand", keepAge);
+            PlayerPrefs.SetInt("classroomMode", keepClass);
+            PlayerPrefs.Save();
+        }
+
         /// <summary>Renk körü desteği: boya kalemlerinin üstünde her renge özel küçük bir işaret.</summary>
         public static bool ColorAssist
         {

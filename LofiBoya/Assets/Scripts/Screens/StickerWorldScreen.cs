@@ -56,7 +56,7 @@ namespace LofiBoya
             // ---- sahne ----
             var frame = UIKit.Card(_root, "Scene", Color.white, 0.6f, 8f);
             var frt = (RectTransform)frame.transform.parent;
-            frt.Stretch(30, 200, 30, 590);
+            frt.Stretch(30, 200, 30, 606);
             _scene = UIKit.Node("Clip", frame.transform).Stretch(10, 10, 10, 10);
             _scene.gameObject.AddComponent<RectMask2D>();
             _bg = _scene.gameObject.AddComponent<RawImage>();
@@ -81,17 +81,18 @@ namespace LofiBoya
             hct.gameObject.AddComponent<Floaty>().Init(6f, 0.6f);
             _hint.gameObject.AddComponent<CanvasGroup>().blocksRaycasts = false;
 
-            // ---- sahnenin altında: manzara, temizle, kaydet ----
+            // ---- sahnenin altında: manzara, temizle, kaydet (sınıf modunda galeri kaydı gizlenir) ----
             var tools = UIKit.Node("Tools", _root);
-            tools.Band(false, 120, 455, 30);
-            ToolButton(tools, Emoji.Get("place/sunrise_over_mountains"), Color.white, new Vector2(0.5f, 0.5f), new Vector2(-150, 0), NextScene, Loc.T("a11y_scene"));
-            ToolButton(tools, Art.Trash, Theme.TextSoft, new Vector2(0.5f, 0.5f), new Vector2(0, 0), AskClear, Loc.T("a11y_world_clear"));
-            ToolButton(tools, Art.Download, Theme.AccentButton, new Vector2(0.5f, 0.5f), new Vector2(150, 0), () => StartCoroutine(SavePhoto()), Loc.T("a11y_save"));
+            tools.Band(false, 132, 462, 30);
+            bool cls = SaveSystem.ClassroomMode;
+            ToolButton(tools, Emoji.Get("place/sunrise_over_mountains"), Color.white, new Vector2(0.5f, 0.5f), new Vector2(cls ? -90 : -170, 0), NextScene, Loc.T("a11y_scene"));
+            ToolButton(tools, Art.Trash, Theme.TextSoft, new Vector2(0.5f, 0.5f), new Vector2(cls ? 90 : 0, 0), AskClear, Loc.T("a11y_world_clear"));
+            if (!cls) ToolButton(tools, Art.Download, Theme.AccentButton, new Vector2(0.5f, 0.5f), new Vector2(170, 0), () => StartCoroutine(SavePhoto()), Loc.T("a11y_save"));
 
             // ---- kategori sekmeleri + çıkartma paleti ----
             var panel = UIKit.Card(_root, "Palette", Theme.Card.WithAlpha(0.95f), 0.6f, 6f);
-            ((RectTransform)panel.transform.parent).Band(false, 430, 20, 20);
-            _tabsContent = HScroll((RectTransform)panel.transform, "Tabs", 120, 10, out _);
+            ((RectTransform)panel.transform.parent).Band(false, 442, 20, 20);
+            _tabsContent = HScroll((RectTransform)panel.transform, "Tabs", 130, 8, out _);
             var tabLayout = _tabsContent.gameObject.AddComponent<HorizontalLayoutGroup>();
             tabLayout.spacing = 12;
             tabLayout.padding = new RectOffset(14, 14, 6, 6);
@@ -100,9 +101,9 @@ namespace LofiBoya
             tabLayout.childForceExpandWidth = tabLayout.childForceExpandHeight = false;
             for (int i = 0; i < Tabs.Length; i++) Tab(i);
 
-            _palette = HScroll((RectTransform)panel.transform, "Stickers", 290, 135, out _);
+            _palette = HScroll((RectTransform)panel.transform, "Stickers", 290, 144, out _);
             var grid = _palette.gameObject.AddComponent<GridLayoutGroup>();
-            grid.cellSize = new Vector2(126, 126);
+            grid.cellSize = new Vector2(128, 128);
             grid.spacing = new Vector2(10, 10);
             grid.padding = new RectOffset(14, 14, 6, 6);
             grid.startAxis = GridLayoutGroup.Axis.Vertical;
@@ -110,10 +111,10 @@ namespace LofiBoya
             grid.constraintCount = 2;
             grid.childAlignment = TextAnchor.MiddleLeft;
 
-            // ---- seçili çıkartmanın araç çubuğu ----
+            // ---- seçili çıkartmanın araç çubuğu (çocuk parmağına uygun 108 px düğmeler) ----
             _toolbar = UIKit.Node("Toolbar", _root);
             _toolbar.anchorMin = _toolbar.anchorMax = new Vector2(0.5f, 0.5f);
-            _toolbar.sizeDelta = new Vector2(440, 104);
+            _toolbar.sizeDelta = new Vector2(492, 124);
             var tbBg = UIKit.Card(_toolbar, "Bg", Color.white, 0.5f, 4f);
             ((RectTransform)tbBg.transform.parent).Stretch();
             SmallButton(_toolbar, "−", 0, () => Resize(1f / 1.2f), Loc.T("a11y_smaller"));
@@ -130,15 +131,15 @@ namespace LofiBoya
 
         void ToolButton(Transform parent, Sprite icon, Color fg, Vector2 anchor, Vector2 pos, Action onClick, string label)
         {
-            var b = UIKit.IconButton(parent, icon, Theme.Card, fg, 110, onClick, 0.62f);
-            ((RectTransform)b.transform).Place(anchor, pos, new Vector2(110, 110));
+            var b = UIKit.IconButton(parent, icon, Theme.Card, fg, 122, onClick, 0.6f, true, 12f);
+            ((RectTransform)b.transform).Place(anchor, pos, new Vector2(122, 122));
             A11y.Label(b, label);
         }
 
         void SmallButton(RectTransform bar, string glyph, int i, Action onClick, string label)
         {
-            var b = UIKit.CircleButton(bar, glyph, i == 3 ? Theme.AccentButton : Theme.Lavender, i == 3 ? Color.white : Theme.Text, 84, 56, onClick);
-            ((RectTransform)b.transform).Place(new Vector2(0, 0.5f), new Vector2(62 + i * 105, 0), new Vector2(84, 84));
+            var b = UIKit.CircleButton(bar, glyph, i == 3 ? Theme.AccentButton : Theme.Lavender, i == 3 ? Color.white : Theme.Text, 106, 62, onClick, 6f);
+            ((RectTransform)b.transform).Place(new Vector2(0, 0.5f), new Vector2(69 + i * 118, 0), new Vector2(106, 106));
             A11y.Label(b, label);
         }
 
@@ -171,8 +172,8 @@ namespace LofiBoya
         void Tab(int i)
         {
             var (cat, icon) = Tabs[i];
-            var b = UIKit.IconButton(_tabsContent, Emoji.Get(icon), Theme.Card, Color.white, 104, () => ShowTab(i), 0.7f, false);
-            ((RectTransform)b.transform).sizeDelta = new Vector2(104, 104);
+            var b = UIKit.IconButton(_tabsContent, Emoji.Get(icon), Theme.Card, Color.white, 116, () => ShowTab(i), 0.7f, false, 6f);
+            ((RectTransform)b.transform).sizeDelta = new Vector2(116, 116);
             _tabFaces.Add(b.transform.Find("Face").GetComponent<Image>());
             A11y.Label(b, Loc.T("cat_" + cat));
         }

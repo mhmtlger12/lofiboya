@@ -41,6 +41,11 @@ namespace LofiBoya
         /// <summary>Kartın içine rakam tahtası kurar. size: çizim alanı (kanvas birimi).</summary>
         public static TraceBoard Create(Transform parent, Vector2 size, int digit, Color ink) => Make(parent, size, Digit(digit), ink);
 
+        /// <summary>Okul öncesi çizgi hazırlık çalışması (dik, yatay, eğik, zikzak, dalga, daire — MEB Okul Öncesi uyumlu).</summary>
+        public const int PreWriteCount = 6;
+        public static TraceBoard CreatePreWrite(Transform parent, Vector2 size, int index, Color ink) =>
+            Make(parent, size, PreWrite(index), ink);
+
         /// <summary>Harf tahtası (yalnızca Latin alfabesi olan dillerde).</summary>
         public static TraceBoard CreateLetter(Transform parent, Vector2 size, char letter, Color ink) =>
             Make(parent, size, Letter(letter), ink, char.IsLower(letter));
@@ -335,6 +340,29 @@ namespace LofiBoya
             foreach (var p in parts) l.AddRange(p);
             return l;
         }
+
+        static List<Vector2> Wave(float y0, float amp, int cycles)
+        {
+            var l = new List<Vector2>();
+            const int n = 36;
+            for (int i = 0; i <= n; i++)
+            {
+                float t = i / (float)n;
+                l.Add(new Vector2(0.10f + t * 0.80f, y0 + Mathf.Sin(t * Mathf.PI * 2f * cycles) * amp));
+            }
+            return l;
+        }
+
+        /// <summary>Okul öncesi okuma-yazmaya hazırlık çizgileri (0: dikey, 1: yatay, 2: eğik, 3: zikzak, 4: dalga, 5: daire).</summary>
+        public static List<List<Vector2>> PreWrite(int index) => (index % PreWriteCount) switch
+        {
+            0 => new() { L(0.24f, 0.92f, 0.24f, 0.08f), L(0.50f, 0.92f, 0.50f, 0.08f), L(0.76f, 0.92f, 0.76f, 0.08f) },
+            1 => new() { L(0.10f, 0.80f, 0.90f, 0.80f), L(0.10f, 0.50f, 0.90f, 0.50f), L(0.10f, 0.20f, 0.90f, 0.20f) },
+            2 => new() { L(0.18f, 0.90f, 0.42f, 0.10f), L(0.58f, 0.90f, 0.82f, 0.10f) },
+            3 => new() { L(0.10f, 0.30f, 0.30f, 0.75f, 0.50f, 0.30f, 0.70f, 0.75f, 0.90f, 0.30f) },
+            4 => new() { Wave(0.66f, 0.13f, 2), Wave(0.32f, 0.13f, 2) },
+            _ => new() { Arc(0.50f, 0.50f, 0.34f, 0.34f, 90f, 450f) },
+        };
 
         /// <summary>Rakamın yazım çizgileri (sırasıyla). 0..1 kutusu, y yukarı.</summary>
         public static List<List<Vector2>> Digit(int d) => d switch

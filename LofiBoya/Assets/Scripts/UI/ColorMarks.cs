@@ -21,6 +21,10 @@ namespace LofiBoya
             "brown" => Art.Balloon,
             "turquoise" => Art.CloudShape,
             "navy" => Art.Note,
+            "white" => UIKit.Ring,
+            "black" => Art.Pencil,
+            "gray" => Art.Magic,
+            "cream" => Art.Bulb,
             _ => null,
         };
 

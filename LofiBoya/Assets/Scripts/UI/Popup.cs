@@ -34,6 +34,7 @@ namespace LofiBoya
         public static void Toast(string text)
         {
             if (string.IsNullOrEmpty(text) || App.I == null) return;
+            A11y.Announce(text);
             if (_toast != null) UnityEngine.Object.Destroy(_toast);
             var root = App.I.SafeRoot;
             var holder = UIKit.Node("Toast", root);
