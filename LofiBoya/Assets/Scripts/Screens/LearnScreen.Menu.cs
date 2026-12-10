@@ -55,7 +55,9 @@ namespace LofiBoya
             bg.rectTransform.Stretch(-UIKit.Bleed, -400, -UIKit.Bleed, -400);
 
             float headerH = Layout.header.size[1] * S, footerH = Layout.footer.size[1] * S;
-            float top = Layout.cards[0].box[1] * S - 6f;
+            // üst resim saat/kamera çubuğunun altına kadar çıkar (üstte boş gök şeridi kalmasın); kartlar da onunla yukarı
+            float lift = App.I != null ? App.I.SafeTopInset : 0f;
+            float top = Layout.cards[0].box[1] * S - 6f - lift;
 
             // kartlar dikey kaydırılan alanda
             var view = UIKit.Node("MenuScroll", _area).Stretch(0, top, 0, footerH - MenuOverlap);
@@ -84,7 +86,7 @@ namespace LofiBoya
             EmojiMenuCards();
             _menuGrid.sizeDelta = new Vector2(0, MenuGridHeight() + MenuOverlap + 20f);
 
-            MenuHeaderArt(headerH);
+            MenuHeaderArt(headerH, lift);
             MenuFooterArt(footerH);
             if (_back != null) _back.SetAsLastSibling();   // üst resmin önünde kalsın
         }
@@ -193,14 +195,14 @@ namespace LofiBoya
 
         // ---------------- üst ve alt sahne ----------------
 
-        void MenuHeaderArt(float h)
+        void MenuHeaderArt(float h, float lift)
         {
             // geniş ekranda (tablet) resmin iki yanı: gök rengi
             var side = UIKit.Node("Sky", _area);
             side.anchorMin = new Vector2(0, 1);
             side.anchorMax = new Vector2(1, 1);
             side.pivot = new Vector2(0.5f, 1);
-            side.offsetMin = new Vector2(-UIKit.Bleed, -h);
+            side.offsetMin = new Vector2(-UIKit.Bleed, -h + lift);
             side.offsetMax = new Vector2(UIKit.Bleed, 400);
             var raw = side.gameObject.AddComponent<RawImage>();
             if (_skyTex == null) _skyTex = UIKit.Gradient(Theme.Hex("56B9FC"), Theme.Hex("7FD0FC"), Theme.Hex("D8EEFD"), MenuBg);
@@ -212,7 +214,7 @@ namespace LofiBoya
             var r = img.rectTransform;
             r.anchorMin = r.anchorMax = new Vector2(0.5f, 1f);
             r.pivot = new Vector2(0.5f, 1f);
-            r.anchoredPosition = Vector2.zero;
+            r.anchoredPosition = new Vector2(0f, lift);   // güvenli alanın üstüne, ekranın en tepesine
             r.sizeDelta = new Vector2(Layout.header.size[0] * S, h);
 
             // tabelada kısa, zıplayan bir yazı ("Oyun zamanı!")

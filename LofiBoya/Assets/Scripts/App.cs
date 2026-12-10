@@ -51,6 +51,18 @@ namespace LofiBoya
         /// <summary>İçerik alanının (güvenli alan sütunu) genişliği: tablette 1080'den büyük olur.</summary>
         public float CanvasWidth => SafeRoot != null && SafeRoot.rect.width > 0 ? SafeRoot.rect.width
             : Canvas != null ? ((RectTransform)Canvas.transform).rect.width : 1080f;
+        /// <summary>
+        /// Güvenli alanın üstünde kalan pay (saat/kamera çubuğu), arayüz biriminde. Üst süs resimleri bu kadar
+        /// yukarı taşınırsa ekranın en üstüne kadar uzanır; düğmeler güvenli alanda kalır.
+        /// </summary>
+        public float SafeTopInset
+        {
+            get
+            {
+                if (SafeRoot == null || !(SafeRoot.parent is RectTransform parent)) return 0f;
+                return Mathf.Max(0f, parent.rect.height * (1f - SafeRoot.anchorMax.y));
+            }
+        }
         GameObject _current;
         /// <summary>Şu an açık ekran (kar yağışı gibi süslerin hangi ekranda görüneceğine karar vermek için).</summary>
         public GameObject CurrentScreen => _current;
