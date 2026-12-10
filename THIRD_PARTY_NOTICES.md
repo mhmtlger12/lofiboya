@@ -15,6 +15,16 @@ OFL, yazı tipinin uygulamayla birlikte dağıtılmasına izin verir; lisans met
 Lisans dosyaları `Resources` dışına taşındı (oyun paketine gereksiz yere girmesinler); bildirim bu belgede ve
 uygulama içi lisans sayfasında yer almalıdır.
 
+## Sayfa kıvrılma yöntemi (MIT)
+
+- **GrabFold** — Copyright (c) 2026 JavocSoft, MIT lisansı (github.com/JavocSoft/grabfold).
+  `Assets/Scripts/UI/PageCurl.cs` içindeki katlama yöntemi bu projeden uyarlanmıştır.
+
+## Uygulama içi lisans sayfası
+
+Yukarıdaki OFL ve MIT metinleri `Assets/Resources/licenses.txt` dosyasında uygulamaya gömülüdür ve
+Ebeveyn ekranındaki **Lisanslar** düğmesinden gösterilir. Yeni bir üçüncü taraf bileşen eklenince bu dosya da güncellenmelidir.
+
 ## Emoji görselleri (MIT)
 
 - **Microsoft Fluent Emoji (3D)** — © Microsoft Corporation, MIT lisansı.

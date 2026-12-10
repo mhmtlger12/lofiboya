@@ -55,8 +55,8 @@ namespace LofiBoya
 
         public bool Visible => gameObject.activeSelf;
 
-        /// <summary>Gelir, (varsa) söyler, seconds sonra gider.</summary>
-        public void Peek(string text, float seconds = 3.2f, bool speak = true)
+        /// <summary>Gelir, (varsa) balonda yazar, seconds sonra gider.</summary>
+        public void Peek(string text, float seconds = 3.2f)
         {
             gameObject.SetActive(true);
             transform.SetAsLastSibling();
@@ -72,7 +72,6 @@ namespace LofiBoya
                 _bubbleText.text = text;
                 _bubble.localScale = Vector3.zero;
                 Tween.Pop(_bubble, 0.25f, 0.4f);
-                if (speak) Speech.Say(text);
             }
             _hideAt = Time.unscaledTime + seconds;
         }

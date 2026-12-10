@@ -28,7 +28,6 @@ namespace LofiBoya
         Transform _back;
         Text _prompt, _starText;
         Mascot _mascot;
-        string _promptVoice;
         int _lastTarget = -1;
         int _setDone;
         int _session;   // her oyun açılışında artar: eski gecikmeli tur çağrılarını ayırt eder
@@ -188,7 +187,6 @@ namespace LofiBoya
             _wantKey = null;
             _missed = false;
             _recorded = false;
-            _promptVoice = null;
             int r = _roundNo++;
             bool emoji = Emoji.Available;
             if (_mode == Mode.Colors) { if (emoji && r % 2 == 1) ColorThingRound(); else ColorRound(); }
@@ -206,7 +204,6 @@ namespace LofiBoya
             else if (_mode == Mode.Seasons) SeasonRound();
             else { if (r % 2 == 0 || !ClassifyRound()) AnimalRound(); }
             Tween.Pop(_prompt.rectTransform, 0.05f, 0.4f);
-            Speech.Say(string.IsNullOrEmpty(_promptVoice) ? _prompt.text : _promptVoice);
         }
 
         void ColorRound()
@@ -217,8 +214,7 @@ namespace LofiBoya
             var picks = PickOptions(target, Names.Basic.Length, SaveSystem.OptionCount, ColorConfusable);
             var t = Names.Basic[target];
             _wantKey = BasicKeys[target];
-            _promptVoice = Names.Cap(Loc.T("find", t.acc));
-            _prompt.text = _promptVoice;
+            _prompt.text = Names.Cap(Loc.T("find", t.acc));
 
             int n = picks.Count;
             float gap = n >= 4 ? 236 : 300;
@@ -251,8 +247,7 @@ namespace LofiBoya
             var picks = PickOptions(target, _animals.Count, SaveSystem.OptionCount, (x, y) => AnimalConfusable(_animals[x].key, _animals[y].key));
             var a = _animals[target];
             _wantKey = a.key;
-            _promptVoice = Names.Cap(Loc.T("find", a.acc));
-            _prompt.text = _promptVoice;
+            _prompt.text = Names.Cap(Loc.T("find", a.acc));
             PictureOptions(picks, target);
         }
 
@@ -271,7 +266,7 @@ namespace LofiBoya
                 var face = UIKit.Card(slot, "Pol", Color.white, 0.5f, 6f);
                 ((RectTransform)face.transform.parent).Stretch();
                 face.raycastTarget = true;
-                var tex = SaveSystem.LoadThumb(e.g + "_" + e.id) ?? Level.LoadThumb(e.g, e.id);
+                var tex = Level.LoadSavedOrDefaultThumb(e.g, e.id);
                 if (tex != null)
                 {
                     _textures.Add(tex);
@@ -303,8 +298,7 @@ namespace LofiBoya
             var picks = PickOptions(target, ShapeKeys.Length, SaveSystem.OptionCount, (x, y) => (x == 1 && y == 3) || (x == 3 && y == 1));
             _wantKey = "shape_" + ShapeKeys[target];
             var (_, acc) = Names.Shape(ShapeKeys[target]);
-            _promptVoice = Names.Cap(Loc.T("paint_shape", acc));
-            _prompt.text = _promptVoice;
+            _prompt.text = Names.Cap(Loc.T("paint_shape", acc));
 
             // her şekil boyanınca farklı bir renk alsın
             var colors = new List<int> { 0, 1, 2, 3, 4, 5, 6 };
@@ -398,8 +392,7 @@ namespace LofiBoya
                 if (MoodNever(target, picks[i])) picks.RemoveAt(i);
             _wantKey = "feel_" + Moods[target].key;
             var (_, acc) = Names.Feel(Moods[target].key);
-            _promptVoice = Names.Cap(Loc.T("find", acc));
-            _prompt.text = _promptVoice;
+            _prompt.text = Names.Cap(Loc.T("find", acc));
 
             int n = picks.Count;
             for (int i = 0; i < n; i++)
@@ -457,7 +450,6 @@ namespace LofiBoya
             _prompt.resizeTextMaxSize = 60;
             _prompt.horizontalOverflow = HorizontalWrapMode.Wrap;
             _prompt.verticalOverflow = VerticalWrapMode.Truncate;   // sığmazsa küçülsün (best fit)
-            _promptVoice = Loc.T("feel_s" + sit) + " " + Loc.T("feelings_sub");
 
             // durumu anlatan küçük resim
             if (icon >= 0)
@@ -558,7 +550,6 @@ namespace LofiBoya
             if (kind == 1) { name = letters[li].ToString(); _prompt.text = Loc.T("trace_letter_q", name); }
             else if (kind == 2) { name = Loc.T("trace_line_name"); _prompt.text = Loc.T("trace_line_q"); }
             else _prompt.text = Names.Cap(Loc.T("trace_q", acc));
-            _promptVoice = _prompt.text;
 
             var card = UIKit.Card(_area, "Board", Theme.Card.WithAlpha(0.92f), 0.6f, 4f);
             var crt = (RectTransform)card.transform.parent;
@@ -594,7 +585,6 @@ namespace LofiBoya
                 _starText.text = SaveSystem.Stars.ToString();
                 Tween.Punch(_starText.transform.parent, 0.25f);
                 string cheer = Loc.T("cheer_" + Random.Range(0, 4));
-                Speech.Say(Loc.T("right_say", cheer, Loc.Lang == "tr" ? name : Names.Cap(name)));
                 _prompt.text = cheer;
                 AdvanceRound(2.6f);
             };
@@ -651,8 +641,7 @@ namespace LofiBoya
             int kind = Random.Range(0, 4);
             var color = CountColor();
             _cmpLess = _countLevel >= 5 && Random.value < 0.5f;
-            _promptVoice = Loc.T(_cmpLess ? "cmp_q_less" : "cmp_q");
-            _prompt.text = _promptVoice;
+            _prompt.text = Loc.T(_cmpLess ? "cmp_q_less" : "cmp_q");
             // Okuma bilmeyen çocuk için görsel ipucu: "daha çok" = 3 dolu yıldız (yeşil), "daha az" = 1 yıldız (mavi)
             var cue = UIKit.Card(_area, "CmpCue", _cmpLess ? Theme.Sky : Theme.Mint, 0.5f, 3f);
             var cueRt = (RectTransform)cue.transform.parent;
@@ -712,7 +701,6 @@ namespace LofiBoya
                 if (!_missed) _countLevel++;
                 Celebrate(option);
                 string cheer = Loc.T("cheer_" + Random.Range(0, 4));
-                Speech.Say(Loc.T(_cmpLess ? "cmp_right_less" : "cmp_right", cheer, more));
                 _prompt.text = cheer;
                 AdvanceRound(2.2f);
                 return;
@@ -733,7 +721,6 @@ namespace LofiBoya
                 num.rectTransform.sizeDelta = new Vector2(200, 130);
                 Tween.Pop(num.rectTransform, 0.1f + side * 0.5f, 0.4f);
             }
-            Speech.Say(Loc.T(_cmpLess ? "cmp_show_less" : "cmp_show", a, b, more));
         }
 
         // "3 tane var, 2 tane daha geldi. Hepsi kaç tane?" — basit toplama
@@ -745,7 +732,6 @@ namespace LofiBoya
             int a = Random.Range(1, sumMax), b = Random.Range(1, sumMax - a + 1);
             _countAnswer = a + b;
             _prompt.text = Loc.T("add_q");
-            _promptVoice = Loc.T("add_say", a, b);
             int kind = Random.Range(0, 4);
             var color = CountColor();
 
@@ -867,8 +853,7 @@ namespace LofiBoya
             int kind = Random.Range(0, 4);
             // çoğu turda gerçek nesneler (meyveler, hayvanlar, taşıtlar…); bazen eski kalp/yıldız/çiçek/balon
             string emo = CountEmoji();
-            _promptVoice = emo != null ? Loc.T("count_q_any") : Loc.T("count_q_" + kind);
-            _prompt.text = _promptVoice;
+            _prompt.text = emo != null ? Loc.T("count_q_any") : Loc.T("count_q_" + kind);
             var color = emo != null ? Color.white : CountColor();
 
             // nesneleri 4x3 ızgaraya karışık yerleştir (üst üste binmesin)
@@ -914,7 +899,6 @@ namespace LofiBoya
                 if (!_missed) _countLevel++;
                 Celebrate(option);
                 string cheer = Loc.T("cheer_" + Random.Range(0, 4));
-                Speech.Say(Loc.T("count_right", cheer, _countAnswer));
                 _prompt.text = cheer;
                 foreach (var it in _countItems) Tween.Punch(it, 0.2f, 0.4f);
                 AdvanceRound(2.0f);
@@ -929,8 +913,7 @@ namespace LofiBoya
             cg.interactable = false;
             if (_countItems.Count == 0 || _countItems.Count > 12) return;   // 10–20 ve çıkarmada tek tek saymayız
             _countingTogether = true;
-            Speech.Say(Loc.T("count_together"));
-            float t0 = 0.35f;   // seslendirme kapalıyken uzun sessiz bekleme olmasın
+            const float t0 = 0.35f;
             for (int i = 0; i < _countItems.Count; i++)
             {
                 int k = i;
@@ -948,7 +931,6 @@ namespace LofiBoya
                     var o = num.gameObject.AddComponent<Outline>();
                     o.effectColor = Color.white;
                     o.effectDistance = new Vector2(3, -3);
-                    Speech.Say((k + 1).ToString());
                 });
             }
             Later(t0 + _countItems.Count * 0.9f + 0.3f, () => { if (this != null) _countingTogether = false; });

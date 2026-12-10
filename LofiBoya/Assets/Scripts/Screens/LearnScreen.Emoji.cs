@@ -182,8 +182,7 @@ namespace LofiBoya
 
             var t = Names.Basic[target];
             _wantKey = BasicKeys[target];
-            _promptVoice = Names.Cap(Loc.T("find_thing", t.name));
-            _prompt.text = _promptVoice;
+            _prompt.text = Names.Cap(Loc.T("find_thing", t.name));
 
             for (int i = 0; i < picks.Count; i++)
             {

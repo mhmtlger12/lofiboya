@@ -18,6 +18,10 @@ namespace LofiBoya
         public static Texture2D PendingPreview;
         public static string PendingPreviewId;
 
+        /// <summary>Editörde hızlı Play: önceki oturumun (yok edilmiş) kapak dokusu taşınmasın.</summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() { PendingPreview = null; PendingPreviewId = null; }
+
         Books.Book _book;
         int _count;          // toplam sayfa (kapak + hikaye + son)
         int _cur;            // gösterilen sayfa

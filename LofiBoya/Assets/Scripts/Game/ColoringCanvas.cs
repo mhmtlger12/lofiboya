@@ -350,6 +350,19 @@ namespace LofiBoya
             });
         }
 
+        /// <summary>
+        /// Uygulama arka plana geçerken çağrılır (kayıttan önce): parmak hâlâ ekrandaysa yarım çizgiyi boya
+        /// katmanına işler, kova dalgasını tamamlar. Böylece son hamle kayda girer ve dönüşte boş bir çizgi
+        /// geri alma listesine eklenmez.
+        /// </summary>
+        public void FinishActiveGesture()
+        {
+            if (Paint == null || Level == null) return;
+            if (_stroking) EndStroke();
+            CommitAnimation();
+            ResetGesture();
+        }
+
         void OnApplicationPause(bool paused)
         {
             if (paused || Paint == null || Level == null) return;
@@ -739,10 +752,11 @@ namespace LofiBoya
             }
         }
 
-        void MatF(int id, float v) { Material.SetFloat(id, v); RenderMat?.SetFloat(id, v); }
-        void MatV(int id, Vector4 v) { Material.SetVector(id, v); RenderMat?.SetVector(id, v); }
-        void MatC(int id, Color v) { Material.SetColor(id, v); RenderMat?.SetColor(id, v); }
-        void MatT(int id, Texture v) { Material.SetTexture(id, v); RenderMat?.SetTexture(id, v); }
+        // RenderMat bir Unity nesnesi: ?. yok edilmiş materyali göremez, != null görür (getter bir kez okunur)
+        void MatF(int id, float v) { Material.SetFloat(id, v); var r = RenderMat; if (r != null) r.SetFloat(id, v); }
+        void MatV(int id, Vector4 v) { Material.SetVector(id, v); var r = RenderMat; if (r != null) r.SetVector(id, v); }
+        void MatC(int id, Color v) { Material.SetColor(id, v); var r = RenderMat; if (r != null) r.SetColor(id, v); }
+        void MatT(int id, Texture v) { Material.SetTexture(id, v); var r = RenderMat; if (r != null) r.SetTexture(id, v); }
 
         // ================= Tahmini kalem ucu =================
         // Dokunuştan ekrana 1–2 kare gecikme olur (Android + Unity). Kalem çizgisi parmağın gerisinde
@@ -993,7 +1007,7 @@ namespace LofiBoya
         float BrushRadiusPaintPx()
         {
             float diam = BrushDiameters[Mathf.Clamp(BrushSize, 0, BrushDiameters.Length - 1)] * (Tool == Tool.Eraser ? 1.5f : 1f);
-            return diam * 0.5f * Paint.Width / (Content.sizeDelta.x * _zoom);
+            return diam * 0.5f * Paint.Width / Mathf.Max(1e-4f, Content.sizeDelta.x * _zoom);   // 0 genişlikte Infinity olmasın
         }
 
         void BeginStroke(Vector2 screen)
@@ -1035,6 +1049,7 @@ namespace LofiBoya
             if (!_stroking) return;
             RectTransformUtility.ScreenPointToLocalPointInRectangle(Image.rectTransform, screen, null, out var local);
             var r = Image.rectTransform.rect;
+            if (r.width <= 1e-4f || r.height <= 1e-4f) return;   // yerleşim henüz kurulmadı (ilk kare / katlanan ekran): NaN olmasın
             var uv = new Vector2((local.x - r.xMin) / r.width, (local.y - r.yMin) / r.height);
             float radius = BrushRadiusPaintPx();
             var a = new Vector2(_lastStampUv.x * Paint.Width, _lastStampUv.y * Paint.Height);
@@ -1124,7 +1139,7 @@ namespace LofiBoya
         float StampRadiusPx()
         {
             float diam = new[] { 110f, 170f, 250f }[Mathf.Clamp(BrushSize, 0, 2)];
-            return diam * 0.5f * Paint.Width / (Content.sizeDelta.x * _zoom);
+            return diam * 0.5f * Paint.Width / Mathf.Max(1e-4f, Content.sizeDelta.x * _zoom);   // 0 genişlikte Infinity olmasın
         }
 
         void StampAt(Vector2 screen)

@@ -59,7 +59,6 @@ namespace LofiBoya
             _hit.raycastTarget = on;
         }
 
-        static string TapLine() => Loc.T("mascot_" + Random.Range(1, 6));
 
         /// <summary>Maskotu oluşturur. size = genişlik (kanvas birimi).</summary>
         public static Mascot Create(Transform parent, float size, bool holdCrayon = true)
@@ -141,7 +140,6 @@ namespace LofiBoya
             Sfx.Giggle();
             Jump();
             Wave(1.2f);
-            Speech.Say(TapLine());
         }
 
         void Update()

@@ -101,7 +101,7 @@ namespace LofiBoya
                 string jp = JsonPath(key), tp = ThumbPath(key), pp = PaintPath(key);
                 if (j.thumb != null) WriteAtomic(tp, Png(j.thumb, j.tw, j.th));
                 if (j.paint != null && j.hasPaint) WriteAtomic(pp, Png(j.paint, j.pw, j.ph));
-                else if (!j.hasPaint && File.Exists(pp)) File.Delete(pp);
+                else if (!j.hasPaint) DeleteWithTmp(pp);
                 // JSON en son: yarıda kalan bir yazımda eski kayıt + yeni resim olur, bozuk kayıt olmaz
                 WriteAtomic(jp, System.Text.Encoding.UTF8.GetBytes(j.json));
             }
@@ -112,13 +112,40 @@ namespace LofiBoya
         static void WriteAtomic(string path, byte[] data)
         {
             string tmp = path + ".tmp";
-            File.WriteAllBytes(tmp, data);
+            // Flush(true): veri işletim sistemi tamponunda kalmasın, taşımadan önce gerçekten diske insin
+            using (var fs = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None))
+            {
+                fs.Write(data, 0, data.Length);
+                fs.Flush(true);
+            }
             if (File.Exists(path))
             {
                 try { File.Replace(tmp, path, null); return; }
                 catch (Exception) { File.Delete(path); }   // Replace desteklenmiyorsa: sil + taşı
             }
             File.Move(tmp, path);
+        }
+
+        /// <summary>
+        /// WriteAtomic'te "eskiyi sil → yeniyi taşı" arasında uygulama kapanırsa asıl dosya yoktur ama tam yazılmış
+        /// .tmp durur: okumadan önce onu yerine koy. (Asıl dosya varsa .tmp yarım kalmış bir yazımdır, dokunulmaz.)
+        /// </summary>
+        static string Recover(string path)
+        {
+            try
+            {
+                string tmp = path + ".tmp";
+                if (!File.Exists(path) && File.Exists(tmp)) File.Move(tmp, path);
+            }
+            catch (Exception e) { Debug.LogWarning($"Kayıt kurtarılamadı {Path.GetFileName(path)}: {e.Message}"); }
+            return path;
+        }
+
+        /// <summary>Dosyayı ve yarım kalmış yazımın .tmp'sini siler (yoksa Recover silinen kaydı geri getirirdi).</summary>
+        static void DeleteWithTmp(string path)
+        {
+            if (File.Exists(path)) File.Delete(path);
+            if (File.Exists(path + ".tmp")) File.Delete(path + ".tmp");
         }
 
         static byte[] Png(Color32[] px, int w, int h) =>
@@ -144,7 +171,7 @@ namespace LofiBoya
             WaitPending(key);
             try
             {
-                var p = JsonPath(key);
+                var p = Recover(JsonPath(key));
                 return File.Exists(p) ? JsonUtility.FromJson<LevelSave>(File.ReadAllText(p)) : null;
             }
             catch (Exception e)
@@ -164,7 +191,7 @@ namespace LofiBoya
                 lock (_lock) _queued.Remove(key);
                 if (thumb != null) WriteAtomic(ThumbPath(key), thumb.EncodeToPNG());
                 if (paint != null && save.hasPaint) WriteAtomic(PaintPath(key), paint.EncodeToPNG());
-                else if (!save.hasPaint && File.Exists(PaintPath(key))) File.Delete(PaintPath(key));
+                else if (!save.hasPaint) DeleteWithTmp(PaintPath(key));
                 WriteAtomic(JsonPath(key), System.Text.Encoding.UTF8.GetBytes(JsonUtility.ToJson(save)));
             }
             catch (Exception e)
@@ -179,9 +206,9 @@ namespace LofiBoya
             lock (_lock) _queued.Remove(key);
             try
             {
-                if (File.Exists(JsonPath(key))) File.Delete(JsonPath(key));
-                if (File.Exists(ThumbPath(key))) File.Delete(ThumbPath(key));
-                if (File.Exists(PaintPath(key))) File.Delete(PaintPath(key));
+                DeleteWithTmp(JsonPath(key));
+                DeleteWithTmp(ThumbPath(key));
+                DeleteWithTmp(PaintPath(key));
             }
             catch (Exception e) { Debug.LogWarning(e.Message); }
         }
@@ -190,13 +217,13 @@ namespace LofiBoya
         public static bool HasThumb(string key)
         {
             WaitPending(key);
-            return File.Exists(ThumbPath(key));
+            return File.Exists(Recover(ThumbPath(key)));
         }
 
         public static Texture2D LoadThumb(string key)
         {
             WaitPending(key);
-            var p = ThumbPath(key);
+            var p = Recover(ThumbPath(key));
             if (!File.Exists(p)) return null;
             byte[] bytes;
             try { bytes = File.ReadAllBytes(p); }
@@ -211,7 +238,7 @@ namespace LofiBoya
         public static Texture2D LoadPaint(string key)
         {
             WaitPending(key);
-            var p = PaintPath(key);
+            var p = Recover(PaintPath(key));
             if (!File.Exists(p)) return null;
             byte[] bytes;
             try { bytes = File.ReadAllBytes(p); }
@@ -318,8 +345,9 @@ namespace LofiBoya
         /// <summary>Çocuğun yaş grubu: 0 = 3–4, 1 = 5–6, 2 = 7+ (galerinin açılış sekmesi, sayma oyununun başlangıcı).</summary>
         public static int AgeBand
         {
-            get => PlayerPrefs.GetInt("ageBand", 0);
-            set { PlayerPrefs.SetInt("ageBand", value); PlayerPrefs.Save(); }
+            // bozuk/eski değer AgeLabels[AgeBand] gibi dizilerde taşmasın
+            get => Mathf.Clamp(PlayerPrefs.GetInt("ageBand", 0), 0, AgeLabels.Length - 1);
+            set { PlayerPrefs.SetInt("ageBand", Mathf.Clamp(value, 0, AgeLabels.Length - 1)); PlayerPrefs.Save(); }
         }
 
         /// <summary>Sayılar oyununun seviyesi (yaş grubu değişince o yaşın başlangıcına döner).</summary>
@@ -406,6 +434,15 @@ namespace LofiBoya
                 if (Directory.Exists(local)) Directory.Delete(local, true);
             }
             catch (Exception e) { Debug.LogWarning("Yerel resimler silinemedi: " + e.Message); }
+            // iOS'ta Fotoğraflar'a aktarım için yazılan geçici resimler (normalde aktarım bitince silinir;
+            // uygulama tam o sırada kapandıysa kalmış olabilir)
+            try
+            {
+                var cache = Application.temporaryCachePath;
+                if (Directory.Exists(cache))
+                    foreach (var f in Directory.GetFiles(cache, "LofiBoya_*.png")) File.Delete(f);
+            }
+            catch (Exception e) { Debug.LogWarning("Geçici resimler silinemedi: " + e.Message); }
 
             // Dil ve erişilebilirlik tercihlerini koru; çocuk kullanım verilerini tamamen temizle
             string keepLang = PlayerPrefs.GetString("lang", "auto");

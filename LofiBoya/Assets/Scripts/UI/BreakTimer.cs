@@ -19,6 +19,10 @@ namespace LofiBoya
 
         public static bool Active { get; private set; }
 
+        /// <summary>Editörde hızlı Play: mola açıkken durdurulduysa yeni oturum kısık müzik / kilitli geri tuşuyla başlamasın.</summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() => Active = false;
+
         float _played, _saveIn;
         bool _warned;
         GameObject _overlay;
@@ -40,7 +44,7 @@ namespace LofiBoya
             _played = PlayerPrefs.GetFloat("playSec", 0);
             long last = long.TryParse(PlayerPrefs.GetString("playStamp", "0"), out var l) ? l : 0;
             if (Now - last >= NaturalBreakSeconds) _played = 0;
-            if (SaveSystem.BreakMinutes > 0 && BreakUntil > Now) ShowOverlay(false);
+            if (SaveSystem.BreakMinutes > 0 && BreakUntil > Now) ShowOverlay();
         }
 
         void Update()
@@ -48,6 +52,13 @@ namespace LofiBoya
             if (Active)
             {
                 long left = BreakUntil - Now;
+                // mola en çok BreakSeconds sürer: mola başlarken saat ileri ayarlıydı ve sonra düzeltildiyse
+                // kalan süre saatlerce görünür, çocuk kilitli kalırdı
+                if (left > (long)BreakSeconds)
+                {
+                    BreakUntil = Now + (long)BreakSeconds;
+                    left = (long)BreakSeconds;
+                }
                 // metin yalnızca saniye değişince yenilenir (her karede yeni metin + yazı ağı kurulmasın)
                 if (_countdown != null && left != _shownLeft)
                 {
@@ -64,21 +75,22 @@ namespace LofiBoya
             }
             int minutes = SaveSystem.BreakMinutes;
             if (minutes <= 0) return;
-            _played += Time.unscaledDeltaTime;
-            _saveIn -= Time.unscaledDeltaTime;
+            // unscaledDeltaTime kırpılmaz: uygulama donup dönünce tek karede dakikalar sayılmasın (StatsClock gibi)
+            float dt = Mathf.Min(Time.unscaledDeltaTime, 1f);
+            _played += dt;
+            _saveIn -= dt;
             if (_saveIn <= 0) Persist();
             // geçiş uyarısı: mola birden gelmesin, bir dakika önce haber verilir
             if (!_warned && minutes * 60f - _played <= 60f && minutes * 60f - _played > 5f)
             {
                 _warned = true;
                 Popup.Toast(Loc.T("break_soon"));
-                Speech.Say(Loc.T("break_soon"));
             }
             if (_played >= minutes * 60f)
             {
                 _warned = false;
                 BreakUntil = Now + (long)BreakSeconds;
-                ShowOverlay(true);
+                ShowOverlay();
             }
         }
 
@@ -99,7 +111,7 @@ namespace LofiBoya
 
         void OnApplicationQuit() { Persist(); PlayerPrefs.Save(); }
 
-        void ShowOverlay(bool speak)
+        void ShowOverlay()
         {
             if (_overlay != null) return;
             Active = true;
@@ -162,7 +174,6 @@ namespace LofiBoya
             crt.anchoredPosition = new Vector2(0, 100);
 
             Sfx.Star();
-            if (speak) Tween.Delay(0.8f, () => Speech.Say(Loc.T("break_title") + " " + Loc.T("break_sub")));
             Tween.Delay(1.6f, () => { if (mascot != null) mascot.Wave(2f); });
         }
 
@@ -173,7 +184,6 @@ namespace LofiBoya
             Persist();
             PlayerPrefs.Save();
             Active = false;
-            if (naturally) Speech.Say(Loc.T("break_over"));
             if (_overlay == null) return;
             var ov = _overlay;
             _overlay = null;

@@ -42,14 +42,15 @@ namespace LofiBoya
             Height = Mathf.Max(1, Mathf.RoundToInt(level.Height * Scale));
             Texture = NewRT();
             Clear();
-            Stroke = new RenderTexture(Width, Height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear)
+            // Çizgi maskesi yalnızca r kanalını kullanır (shader'lar .r okur): destekleniyorsa 1 bayt/piksel R8
+            Stroke = new RenderTexture(Width, Height, 0, StrokeFormat, RenderTextureReadWrite.Linear)
             {
                 wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, useMipMap = false, name = "StrokeLayer"
             };
             Stroke.Create();
             ClearTo(Stroke);
             // ilk çizgiler havuzdan beslensin; geri kalanı boşta (çizilmezken) karede bir tane ayrılır
-            for (int i = 0; i < 2; i++) { _pool.Push(NewRT()); _made++; }
+            for (int i = 0; i < SpareSnapshots; i++) { _pool.Push(NewRT()); _made++; }
 
             _brush = new Material(Resources.Load<Shader>("Shaders/BrushStamp"));
             _brush.SetTexture("_RegionTex", level.Regions);
@@ -57,6 +58,12 @@ namespace LofiBoya
             // doku kâğıt piksel ölçeğinde kalsın
             _brush.SetVector(IdGrainScale, new Vector4(Width / 96f, Height / 96f, 0, 0));
         }
+
+        /// <summary>R8 + harmanlama (BlendOp Max) destekleniyorsa R8, yoksa eski ARGB32.</summary>
+        static RenderTextureFormat StrokeFormat =>
+            SystemInfo.SupportsRenderTextureFormat(RenderTextureFormat.R8) &&
+            SystemInfo.SupportsBlendingOnRenderTextureFormat(RenderTextureFormat.R8)
+                ? RenderTextureFormat.R8 : RenderTextureFormat.ARGB32;
 
         RenderTexture NewRT()
         {
@@ -179,10 +186,16 @@ namespace LofiBoya
 
         int _made;
 
-        /// <summary>Çizilmezken çağrılır: geri alma havuzunu karede bir doku olacak şekilde doldurur (çizim sırasında ayırma olmasın).</summary>
+        /// <summary>Havuzda hazır bekleyen boş geri alma dokusu sayısı: çizgi anında ayırma olmasın ama tümü peşinen ayrılmasın.</summary>
+        const int SpareSnapshots = 2;
+
+        /// <summary>
+        /// Çizilmezken çağrılır: havuzda <see cref="SpareSnapshots"/> boş doku kalana kadar karede bir doku ekler.
+        /// Önceden havuz açılışta hemen <paramref name="target"/> adede (~60 MB) dolduruluyordu; artık çocuk çizdikçe büyür.
+        /// </summary>
         public void Prewarm(int target)
         {
-            if (_made >= Mathf.Min(target, _poolMax)) return;
+            if (_pool.Count >= SpareSnapshots || _made >= Mathf.Min(target, _poolMax)) return;
             _pool.Push(NewRT());
             _made++;
         }

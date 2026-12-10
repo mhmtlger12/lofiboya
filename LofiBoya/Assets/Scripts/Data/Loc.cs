@@ -15,7 +15,6 @@ namespace LofiBoya
     {
         public static readonly string[] Codes = { "en", "tr", "de", "fr", "es", "it", "pt", "ru", "ar", "hi" };
         public static readonly string[] NativeNames = { "English", "Türkçe", "Deutsch", "Français", "Español", "Italiano", "Português", "Русский", "العربية", "हिन्दी" };
-        static readonly string[] Countries = { "US", "TR", "DE", "FR", "ES", "IT", "PT", "RU", "", "IN" };
 
         public static string Lang { get; private set; } = "en";
         public static int Index { get; private set; }
@@ -28,11 +27,18 @@ namespace LofiBoya
             set { PlayerPrefs.SetString("lang", value); PlayerPrefs.Save(); Apply(); Changed?.Invoke(); }
         }
 
-        public static string TtsCountry => Countries[Index];
         public static bool IsArabic => Lang == "ar";
         public static bool IsHindi => Lang == "hi";
 
         static bool _init;
+
+        /// <summary>
+        /// Editörde hızlı Play (domain reload kapalı): dil yeniden okunsun ve önceki oturumdan kalan
+        /// abonelikler (yok edilmiş ekranlar) olay listesinden temizlensin.
+        /// </summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() { _init = false; Changed = null; }
+
         public static void Init()
         {
             if (_init) return;
@@ -73,6 +79,7 @@ namespace LofiBoya
                 SystemLanguage.Portuguese => "pt",
                 SystemLanguage.Russian => "ru",
                 SystemLanguage.Arabic => "ar",
+                SystemLanguage.Hindi => "hi",
                 _ => "en",
             };
         }
@@ -93,8 +100,8 @@ namespace LofiBoya
         {
             get
             {
-                if (IsArabic) return _arabic ??= Resources.Load<Font>("Fonts/Arabic");
-                if (Lang == "ru") return _cyrillic ??= Resources.Load<Font>("Fonts/Cyrillic");
+                if (IsArabic) return FontFor("ar");
+                if (Lang == "ru") return FontFor("ru");
                 return null;
             }
         }
@@ -103,10 +110,17 @@ namespace LofiBoya
         /// <summary>Belirli bir dilin yazısını gösterebilen yazı tipi (dil seçici gibi karışık listeler için).</summary>
         public static Font FontFor(string code) => code switch
         {
-            "ar" => _arabic ??= Resources.Load<Font>("Fonts/Arabic"),
-            "ru" => _cyrillic ??= Resources.Load<Font>("Fonts/Cyrillic"),
-            _ => _main ??= Resources.Load<Font>("Fonts/Main"),
+            "ar" => Cached(ref _arabic, "Fonts/Arabic"),
+            "ru" => Cached(ref _cyrillic, "Fonts/Cyrillic"),
+            _ => Cached(ref _main, "Fonts/Main"),
         };
+
+        // ??= yerine Unity'nin == denetimi: boşaltılmış (yok edilmiş) yazı tipi yeniden yüklenir
+        static Font Cached(ref Font f, string path)
+        {
+            if (f == null) f = Resources.Load<Font>(path);
+            return f;
+        }
 
         /// <summary>Metni belirli bir dilin kurallarıyla şekillendir (arayüz dilinden bağımsız).</summary>
         public static string ShapeAs(string code, string s)

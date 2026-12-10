@@ -1,12 +1,11 @@
 namespace LofiBoya
 {
     /// <summary>
-    /// Seslendirme kaldırıldı: oyun hiçbir şeyi sesli okumaz, yönergeler ekranda yazılı ve görsel.
-    /// Say() çağrıları zararsız kalsın diye boş bırakıldı.
+    /// Seslendirme kalıcı olarak kaldırıldı: oyun hiçbir şeyi sesli okumaz, yönergeler ekranda yazılı ve görsel.
+    /// Burada yalnızca dosya adı yardımcısı kaldı.
     /// </summary>
     public static class Speech
     {
-        public static void Say(string text, string key = null) { }
 
         /// <summary>"Kırmızı" -> "kirmizi" (dosya adı için).</summary>
         public static string Slug(string s)

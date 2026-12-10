@@ -67,6 +67,9 @@ namespace LofiBoya
             I = this;
             DontDestroyOnLoad(gameObject);
             Application.targetFrameRate = 60;
+            // oyunda fizik nesnesi yok (arayüz dokunuşları fizik kullanmaz): 3B/2B fizik saniyede 50 kez boşuna çalışmasın
+            Physics.simulationMode = SimulationMode.Script;
+            Physics2D.simulationMode = SimulationMode2D.Script;
             Screen.sleepTimeout = SleepTimeout.SystemSetting;
             AllowTabletRotation();
             Input2D();
@@ -78,6 +81,16 @@ namespace LofiBoya
             gameObject.AddComponent<BreakTimer>();
             gameObject.AddComponent<StatsClock>();
             gameObject.AddComponent<A11y>();   // TalkBack / Anahtarla Erişim
+        }
+
+        // Statik olaylara verilen abonelikler bu nesneyle birlikte kalkmalı: yoksa (editörde hızlı Play ya da
+        // ileride sahne yenilenirse) dil değişince yok edilmiş App çağrılır.
+        void OnDestroy()
+        {
+            if (I != this) return;
+            Loc.Changed -= ShowWelcome;
+            Application.quitting -= SaveSystem.WaitAll;
+            I = null;
         }
 
         /// <summary>

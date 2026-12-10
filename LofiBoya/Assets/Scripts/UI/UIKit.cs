@@ -90,7 +90,8 @@ namespace LofiBoya
         /// </summary>
         public static Canvas SubCanvas(Component c, bool raycast)
         {
-            var cv = c.gameObject.GetComponent<Canvas>() ?? c.gameObject.AddComponent<Canvas>();
+            // ?? değil TryGetComponent: editörde GetComponent "sahte null" döner ve ?? AddComponent'i atlardı
+            if (!c.TryGetComponent<Canvas>(out var cv)) cv = c.gameObject.AddComponent<Canvas>();
             if (raycast && c.gameObject.GetComponent<GraphicRaycaster>() == null) c.gameObject.AddComponent<GraphicRaycaster>();
             return cv;
         }
@@ -239,6 +240,10 @@ namespace LofiBoya
             return b;
         }
 
-        public static Image ButtonIcon(Button b) => b.transform.Find("Face/Icon")?.GetComponent<Image>();
+        public static Image ButtonIcon(Button b)
+        {
+            var icon = b.transform.Find("Face/Icon");
+            return icon != null ? icon.GetComponent<Image>() : null;
+        }
     }
 }

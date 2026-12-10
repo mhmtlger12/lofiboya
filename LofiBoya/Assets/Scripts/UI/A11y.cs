@@ -37,7 +37,8 @@ namespace LofiBoya
         public static void Label(Component c, string text)
         {
             if (c == null) return;
-            var l = c.GetComponent<A11yLabel>() ?? c.gameObject.AddComponent<A11yLabel>();
+            // ?? değil TryGetComponent: editörde GetComponent "sahte null" döner ve ?? AddComponent'i atlardı
+            if (!c.TryGetComponent<A11yLabel>(out var l)) l = c.gameObject.AddComponent<A11yLabel>();
             l.Text = text;
             l.Getter = null;
         }
@@ -45,7 +46,7 @@ namespace LofiBoya
         public static void Label(Component c, Func<string> getter)
         {
             if (c == null) return;
-            var l = c.GetComponent<A11yLabel>() ?? c.gameObject.AddComponent<A11yLabel>();
+            if (!c.TryGetComponent<A11yLabel>(out var l)) l = c.gameObject.AddComponent<A11yLabel>();
             l.Getter = getter;
         }
 

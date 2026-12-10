@@ -11,6 +11,10 @@ namespace LofiBoya
 
         static readonly string[] Groups = { "kolay", "orta", "zor" };
         static string _lastGroup;   // ilk açılışta yaş ayarına göre (3–4: kolay, 5–6: orta, 7+: zor)
+
+        /// <summary>Editörde hızlı Play: ilk açılış telefondaki gibi yaşa göre seçilsin.</summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() { _lastGroup = null; _scrollMemory.Clear(); }
         static readonly Dictionary<string, float> _scrollMemory = new();
 
         RectTransform _gridRoot, _tabIndicator;
@@ -262,7 +266,7 @@ namespace LofiBoya
             {
                 raw.enabled = false;   // resim yüklenince açılır (Update)
                 bool saved = save != null;
-                _lazy.Add((cell, raw, fit, () => (saved ? SaveSystem.LoadThumb(key) : null) ?? Level.LoadThumb(grp, entry.id)));
+                _lazy.Add((cell, raw, fit, () => saved ? Level.LoadSavedOrDefaultThumb(grp, entry.id) : Level.LoadThumb(grp, entry.id)));
             }
 
             var name = UIKit.Label(face.transform, blank ? Loc.T("blank_page") : Names.LevelTitle(entry.id), 36, Theme.Text, TextAnchor.MiddleLeft, FontStyle.Bold);

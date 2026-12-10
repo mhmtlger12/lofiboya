@@ -42,6 +42,10 @@ namespace LofiBoya
         float _openedAt;
         static int _prevQueued = int.MinValue, _prevVSync = -1, _live;                // boyamadan çıkınca eski kare kuyruğu ayarı                // resim açıldığından beri geçen süre (sürece övgü için)
 
+        /// <summary>Editörde hızlı Play: boyama ekranındayken durdurulduysa sayaç 1'de takılı kalmasın.</summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() { _prevQueued = int.MinValue; _prevVSync = -1; _live = 0; }
+
         // Sayılı mod (1-5): her bölgenin bir numarası, her numaranın bir rengi var
         bool _numbers;
         int[] _target;                                   // bölge -> renk sırası (-1 = serbest)
@@ -70,12 +74,19 @@ namespace LofiBoya
         bool _counted;
         Coroutine _progTween;
 
+        // Uyarlanabilir kare hızı: parmak/fare hareket ederken ekranın hızı (90/120 Hz), 2 sn boşta kalınca 60.
+        // Çocuk resme bakarken ya da renk düşünürken tablet boşuna 120 FPS çalışıp ısınmasın.
+        const float IdleFpsAfter = 2f;
+        const int IdleFps = 60;
+        int _activeFps = 60;
+        float _lastInputAt;
+
         void Start()
         {
             var root = (RectTransform)transform;
             // çizerken gecikme az olsun: ekran 90/120 Hz ise o hızda çalış (çıkınca 60'a döner)
             int hz = Mathf.RoundToInt((float)Screen.currentResolution.refreshRateRatio.value);
-            Application.targetFrameRate = Mathf.Clamp(hz, 60, 120);
+            _activeFps = Mathf.Clamp(hz, 60, 120);
             // ekran kartı en fazla 1 kare önden hazırlasın: parmak ile boya arasındaki gecikme kısalır
             _counted = true;
             if (_live++ == 0)
@@ -89,8 +100,10 @@ namespace LofiBoya
             if (!Application.isMobilePlatform)
             {
                 QualitySettings.vSyncCount = 0;
-                Application.targetFrameRate = Mathf.Clamp(hz * 2, 120, 240);
+                _activeFps = Mathf.Clamp(hz * 2, 120, 240);
             }
+            _lastInputAt = Time.unscaledTime;
+            Application.targetFrameRate = _activeFps;
             _level = Level.Load(Group, Id);
             if (_level == null) { App.I.ShowGallery(Group); return; }
             var save = SaveSystem.Load(_level.Key);
@@ -140,13 +153,6 @@ namespace LofiBoya
             _saveTimer = -1;
             _ready = true;
 
-            // Yeni boş sayfa: "Yeni bir sayfa! İstediğini çiz."
-            if (_level.IsBlank && save == null)
-                Tween.Delay(0.7f, () => { if (this != null) Speech.Say(Loc.T("new_drawing_say")); });
-
-            // Resmi tanıt: "Bu bir aslan!"
-            if (Names.TryAnimal(Id, out var animal, out _))
-                Tween.Delay(0.7f, () => { if (this != null) Speech.Say(Loc.T(Id.StartsWith("lofi-num-") ? "intro_number" : Names.IsScene(Id) ? "intro_scene" : "intro", Names.Cap(animal), animal), "bu_" + Speech.Slug(animal)); });
         }
 
         // ================= Kurulum =================
@@ -188,18 +194,6 @@ namespace LofiBoya
             title.resizeTextForBestFit = true;
             title.resizeTextMinSize = 26;
             title.resizeTextMaxSize = 46;
-            // Ada dokununca tekrar söyler: çocuk kelimeyi istediği kadar dinleyebilir
-            if (!_level.IsBlank && Names.TryAnimal(Id, out var titleName, out _))
-            {
-                title.raycastTarget = true;
-                var tb = title.gameObject.AddComponent<Button>();
-                tb.transition = Selectable.Transition.None;
-                tb.onClick.AddListener(() =>
-                {
-                    Tween.Punch(title.transform, 0.15f, 0.3f);
-                    Speech.Say(Names.Cap(titleName), Speech.Slug(titleName));
-                });
-            }
 
             // İlerleme çubuğu: tuvalin altındaki şeritte (Bitir çıkınca yerini ona bırakır)
             var track = UIKit.Box(root, "Track", Theme.Card.WithAlpha(0.9f), null, 3f);
@@ -359,7 +353,6 @@ namespace LofiBoya
             if (!feedback) return;
             Tween.Punch(_magicItems[index].img.transform, 0.2f);
             Haptics.Light();
-            Speech.Say(index == 0 ? Loc.T("magic_normal_say") : Loc.T("magic_say", Loc.T("magic_" + index)), "sihir_" + index);
         }
 
         void SelectStamp(int index, bool feedback)
@@ -369,7 +362,6 @@ namespace LofiBoya
             if (!feedback) return;
             Tween.Punch(_stampItems[index].img.transform, 0.2f);
             Haptics.Light();
-            Speech.Say(Loc.T("stamp_" + index), "damga_" + index);
         }
 
         /// <summary>Seçili kalemin rengine göre sihirli boya önizlemeleri ve damga renkleri.</summary>
@@ -604,7 +596,7 @@ namespace LofiBoya
             ShowSide(_magicPicker, tool == Tool.Fill, feedback);
             ShowSide(_stampPicker, tool == Tool.Stamp, feedback);
             UpdateSizeDots();
-            if (tool == Tool.Pencil || tool == Tool.Eraser) _hand?.Equip(feedback);
+            if ((tool == Tool.Pencil || tool == Tool.Eraser) && _hand != null) _hand.Equip(feedback);
 
             if (feedback)
             {
@@ -760,11 +752,8 @@ namespace LofiBoya
                 _crayons[index].LiftVel += 500f;
                 _crayons[index].Wobble = 1f;
                 if (_canvas.Tool == Tool.Eraser) SelectTool(Tool.Pencil, true);
-                else if (_canvas.Tool == Tool.Pencil) _hand?.Equip(true);
+                else if (_canvas.Tool == Tool.Pencil && _hand != null) _hand.Equip(true);
                 Haptics.Light();
-                // rengin adını söyle (sayılı modda numarasıyla)
-                string cname = _numbers ? _numColors[index].name : Names.ColorName(_crayons[index].Color);
-                Speech.Say(_numbers ? (index + 1) + ", " + cname : Names.Cap(cname), "renk_" + Speech.Slug(cname));
             }
         }
 
@@ -812,7 +801,6 @@ namespace LofiBoya
             if (feedback)
             {
                 Tween.Punch(_numBtnBg.transform, 0.12f);
-                if (on) Speech.Say(Loc.T("numbers_on"));
                 _saveTimer = IdleSave;
             }
         }
@@ -910,7 +898,6 @@ namespace LofiBoya
             Sfx.Wrong();
             if (_numLabels[region] != null) Tween.Punch(_numLabels[region].transform, 0.5f, 0.45f);
             if (want < _crayons.Count) { _crayons[want].LiftVel += 700f; _crayons[want].Wobble = 1f; }
-            Speech.Say(Loc.T("number_hint", want + 1, Loc.Lang == "tr" ? Names.Cap(_numColors[want].name) : _numColors[want].acc));
             return false;
         }
 
@@ -971,7 +958,6 @@ namespace LofiBoya
                 if (streak >= 2)
                 {
                     Popup.Toast(Loc.T("streak_toast", streak));
-                    Speech.Say(Loc.T("streak_say", streak));
                 }
             }
             if (showFinish != _finishBtn.gameObject.activeSelf)
@@ -1006,6 +992,7 @@ namespace LofiBoya
                 _lastCanvasW = App.I.CanvasWidth;
                 SelectPalette(_palette, false);
             }
+            UpdateFrameRate();
             AnimateCrayons(Mathf.Min(Time.unscaledDeltaTime, 1f / 30f));
             // tuvalin kenarındaki seçiciler (kalınlık, sihirli boya, damga) çizerken saydamlaşır ve dokunuşu engellemez
             if (_canvas != null)
@@ -1121,6 +1108,7 @@ namespace LofiBoya
         void OnApplicationPause(bool paused)
         {
             if (!paused) return;
+            if (_canvas != null) _canvas.FinishActiveGesture();   // yarım çizgi de kayda girsin
             SaveNow(false);
             SaveSystem.WaitAll();
         }
@@ -1285,15 +1273,10 @@ namespace LofiBoya
                 {
                     if (this == null) return;
                     Popup.Toast(Loc.T("puffy_new"));
-                    Speech.Say(Loc.T("puffy_new"));
                     Sfx.Star();
                 });
             }
             Haptics.Medium();
-            string line = _level.IsBlank ? Loc.T("blank_done_say")
-                : Names.TryAnimal(Id, out _, out var acc) ? Loc.T("done_named", Loc.Lang == "tr" ? Names.Cap(acc) : acc)
-                : Loc.T("done_say");
-            Tween.Delay(0.4f, () => Speech.Say(line));
 
             Confetti.Burst(_overlay.transform, 90);
         }
@@ -1328,19 +1311,27 @@ namespace LofiBoya
             for (int i = 0; i < cols.Length; i++) cols[i] = _canvas.Filled[i] ? _canvas.RegionColors[i] : (Color32)Theme.Paper;
             var paint = _canvas.HasPaint ? _canvas.Paint.ReadBack() : null;
             var img = PhotoSaver.Render(_level, cols, paint);
-            string msg = PhotoSaver.Save(img, _level.IsBlank ? "cizim" : Names.LevelTitle(Id));
-            Destroy(img);
-            if (paint != null) Destroy(paint);
-            Popup.Toast(msg);
-            Sfx.Star();
-            Haptics.Medium();
-            Speech.Say(Loc.T("saved_say"));
-            if (btn != null)
+            // iOS'ta sonuç izin penceresinden sonra gelir: bu arada ikinci kez basılmasın
+            if (btn != null) btn.interactable = false;
+            PhotoSaver.Save(img, _level.IsBlank ? "cizim" : Names.LevelTitle(Id), res =>
             {
-                UIKit.ButtonText(btn).text = Loc.T("saved_btn");
-                UIKit.ButtonText(btn).fontSize = 32;
-                btn.interactable = false;
-            }
+                Popup.Toast(res.Message);
+                if (!res.Ok)
+                {
+                    // kaydedilemedi: başarı sesi/kilidi yok, çocuk tekrar deneyebilsin
+                    if (this != null && btn != null) btn.interactable = true;
+                    return;
+                }
+                Sfx.Star();
+                Haptics.Medium();
+                if (this != null && btn != null)
+                {
+                    UIKit.ButtonText(btn).text = Loc.T("saved_btn");
+                    UIKit.ButtonText(btn).fontSize = 32;
+                }
+            });
+            Destroy(img);   // PNG baytları Save içinde hemen alındı
+            if (paint != null) Destroy(paint);
         }
 
         void NextLevel()
@@ -1361,6 +1352,17 @@ namespace LofiBoya
         {
             Exit();
             return true;
+        }
+
+        void UpdateFrameRate()
+        {
+            float now = Time.unscaledTime;
+            var ptr = UnityEngine.InputSystem.Pointer.current;   // dokunmatik ekran ve fare ikisi de Pointer
+            bool input = (ptr != null && (ptr.press.isPressed || ptr.delta.ReadValue().sqrMagnitude > 0.01f))
+                         || (_canvas != null && (_canvas.Stroking || _canvas.Pressing));
+            if (input) _lastInputAt = now;
+            int want = now - _lastInputAt < IdleFpsAfter ? _activeFps : Mathf.Min(IdleFps, _activeFps);
+            if (Application.targetFrameRate != want) Application.targetFrameRate = want;
         }
 
         void OnDestroy()

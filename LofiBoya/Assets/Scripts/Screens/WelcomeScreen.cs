@@ -42,7 +42,11 @@ namespace LofiBoya
         PressFeedback _startPress;   // nefes animasyonu basma geri bildirimini ezmesin
         Texture2D _preview;
         float _t0, _s, _top, _gap1, _gap2, _easelY, _bubbleY;
-        static bool _greeted, _ageShown;
+        static bool _ageShown;
+
+        /// <summary>Editörde hızlı Play: her oturum telefondaki gibi selamlamayla başlasın.</summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() => _ageShown = false;
         string _dailyGroup, _dailyId;
 
         void Start()
@@ -106,16 +110,6 @@ namespace LofiBoya
                 Tween.Pop(bubble, 1.1f, 0.5f);
                 _bubble = bubble;
                 _bubbleY = bubble.anchoredPosition.y;
-            }
-            if (!_greeted)
-            {
-                _greeted = true;
-                Tween.Delay(1.1f, () =>
-                {
-                    if (this == null) return;
-                    if (streak >= 2) Speech.Say(Loc.T("hello_streak", streak));
-                    else Speech.Say(Loc.T("hello"), "merhaba");
-                });
             }
 
             // ---- üst: tabela + köşe düğmeleri ----

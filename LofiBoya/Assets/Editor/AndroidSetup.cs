@@ -51,7 +51,11 @@ namespace LofiBoya.EditorTools
             PlayerSettings.SetScriptingBackend(t, ScriptingImplementation.IL2CPP);
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64 | AndroidArchitecture.ARMv7;
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
-            PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevelAuto;
+            // Auto değil: başka makinede/SDK'da farklı targetSdk çıkmasın (Google Play: 31 Ağustos 2026'dan beri API 36)
+            PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevel36;
+            PlayerSettings.Android.preferredInstallLocation = AndroidPreferredInstallLocation.Auto;   // preferExternal eskidi
+            // Android Frame Pacing (Swappy): kareler ekran yenilemesine düzgün hizalanır, titreme ve boşa harcanan pil azalır
+            PlayerSettings.Android.optimizedFramePacing = true;
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
             PlayerSettings.Android.renderOutsideSafeArea = true;
             PlayerSettings.runInBackground = false;
@@ -142,12 +146,14 @@ namespace LofiBoya.EditorTools
             if (!ApplySigning(true)) { Debug.LogError("[LofiBoya] İmza yok, AAB oluşturulmadı."); return; }
             var dir = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Builds"));
             Directory.CreateDirectory(dir);
+            int oldCode = PlayerSettings.Android.bundleVersionCode;
+            string oldName = PlayerSettings.bundleVersion;
             int code = BumpVersion();
             AndroidBuildFixes.SkipBumpOnce = true;
             var path = Path.Combine(dir, $"LofiBoya-{VersionNameFor(code)}-{code}.aab");
             var scenes = new List<string>();
             foreach (var s in EditorBuildSettings.scenes) if (s.enabled) scenes.Add(s.path);
-            UnityEditor.Build.Reporting.BuildReport report;
+            UnityEditor.Build.Reporting.BuildReport report = null;
             try
             {
                 report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
@@ -158,7 +164,19 @@ namespace LofiBoya.EditorTools
                     options = BuildOptions.None,
                 });
             }
-            finally { AndroidBuildFixes.SkipBumpOnce = false; }   // build erken düşerse sonraki build'in sürümü atlanmasın
+            finally
+            {
+                AndroidBuildFixes.SkipBumpOnce = false;   // build erken düşerse sonraki build'in sürümü atlanmasın
+                // başarısız build sürüm kodunu harcamasın: ayarlar ile Play'e giden AAB arasında kayma olmasın
+                if (report == null || report.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded)
+                {
+                    PlayerSettings.Android.bundleVersionCode = oldCode;
+                    PlayerSettings.bundleVersion = oldName;
+                    AssetDatabase.SaveAssets();
+                    Debug.LogWarning($"[LofiBoya] Build başarısız: sürüm {oldName} ({oldCode}) olarak geri alındı.");
+                }
+            }
+            if (report == null) return;
             Debug.Log($"[LofiBoya] Build: {report.summary.result} -> {path} ({report.summary.totalSize / (1024 * 1024)} MB)");
         }
     }

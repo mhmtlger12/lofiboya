@@ -1,0 +1,39 @@
+# Satır sonları makineden bağımsız: depoda LF, Windows'ta çalışma kopyası git ayarına göre
+* text=auto
+
+# Kod ve metin
+*.cs     text diff=csharp
+*.shader text
+*.hlsl   text
+*.json   text
+*.md     text
+*.txt    text
+*.mm     text
+*.h      text
+
+# Unity YAML: akıllı birleştirme (UnityYAMLMerge, git config'de "unityyamlmerge" sürücüsü tanımlıysa)
+*.unity       text merge=unityyamlmerge eol=lf
+*.prefab      text merge=unityyamlmerge eol=lf
+*.asset       text merge=unityyamlmerge eol=lf
+*.meta        text merge=unityyamlmerge eol=lf
+*.mat         text merge=unityyamlmerge eol=lf
+*.controller  text merge=unityyamlmerge eol=lf
+*.anim        text merge=unityyamlmerge eol=lf
+*.inputactions text eol=lf
+
+# İkili dosyalar: satır sonu dönüşümü ve metin diff'i yapılmasın
+*.png   binary
+*.jpg   binary
+*.jpeg  binary
+*.psd   binary
+*.ttf   binary
+*.otf   binary
+*.bytes binary
+*.ogg   binary
+*.wav   binary
+*.mp3   binary
+*.pdf   binary
+*.aab   binary
+*.apk   binary
+*.jks   binary
+*.keystore binary

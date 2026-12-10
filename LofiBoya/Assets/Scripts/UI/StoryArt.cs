@@ -22,6 +22,10 @@ namespace LofiBoya
         static int _running;
         const int MaxParallel = 2;   // aynı anda en çok iki resim: düşük RAM'li telefonda bellek sıçramasın
 
+        /// <summary>Editörde hızlı Play (domain reload kapalı): resim çizilirken durdurulduysa sayaç takılı kalmasın.</summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() { _queue.Clear(); _running = 0; }
+
         /// <summary>
         /// Sahneyi arka planda boyar, bitince ana iş parçacığında doku verir. İstekler sırayla (en çok ikisi aynı anda)
         /// işlenir; sırası gelmeden sahibi (ekran) kapanan istekler hiç başlamaz, biten iş de sahibi yoksa doku üretmez.

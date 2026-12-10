@@ -75,7 +75,7 @@ namespace LofiBoya
             _win = Synth("win", 1.6f, (t, k) =>
             {
                 float s = 0;
-                float[] notes = { 523.25f, 659.25f, 783.99f, 1046.5f, 1318.5f };
+                var notes = WinNotes;
                 for (int i = 0; i < notes.Length; i++)
                 {
                     float st = t - i * 0.11f;
@@ -135,6 +135,9 @@ namespace LofiBoya
 
             ApplySettings();
         }
+
+        // "Kazandın" arpeji: Synth her örnekte çağırdığı için dizi bir kez oluşturulur (önceden 70.560 kez)
+        static readonly float[] WinNotes = { 523.25f, 659.25f, 783.99f, 1046.5f, 1318.5f };
 
         AudioClip _page;
         public static void Page() => Play(_i ? _i._page : null, 0.12f);

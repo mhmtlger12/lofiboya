@@ -32,7 +32,8 @@ namespace LofiBoya
         readonly List<Image> _starts = new();
         readonly List<int> _strokeEnd = new();   // her çizginin son örneğinin (dahil değil) sırası
         Image _cursor;
-        int _next, _ink;
+        InkDots _inkDots;
+        int _next;
         Vector2? _last;
         bool _done;
         Color _inkColor;
@@ -64,6 +65,9 @@ namespace LofiBoya
         void Build(List<List<Vector2>> strokes, Vector2 size, Color ink, bool lines)
         {
             _rt = (RectTransform)transform;
+            // mürekkep ve atan "devam et" halkası her kare değişir: yalnızca bu tahta yeniden kurulsun,
+            // ekranın geri kalanı (ana Canvas) değil. Tahtaya dokunulduğu için raycast açık.
+            UIKit.SubCanvas(this, true);
             _inkColor = ink;
             // küçük parmaklara (3–4 yaş) daha geniş pay
             _hitRadius = SaveSystem.AgeBand == 0 ? 72f : 58f;
@@ -88,6 +92,11 @@ namespace LofiBoya
             var road = UIKit.Node("Road", _rt);
             var dots = UIKit.Node("Dots", _rt);
             _inkRoot = UIKit.Node("Ink", _rt);
+            _inkRoot.Stretch();   // pivot merkezde kalır: noktalar önceki gibi tahtanın merkezine göre
+            _inkDots = _inkRoot.gameObject.AddComponent<InkDots>();
+            _inkDots.DotSize = InkSize;
+            _inkDots.color = ink;
+            _inkDots.raycastTarget = false;
             var marks = UIKit.Node("Marks", _rt);
 
             for (int si = 0; si < strokes.Count; si++)
@@ -257,11 +266,7 @@ namespace LofiBoya
 
         void Stamp(Vector2 p)
         {
-            if (_ink < MaxInk)
-            {
-                Dot(_inkRoot, p, InkSize, _inkColor);
-                _ink++;
-            }
+            if (_inkDots.Count < MaxInk) _inkDots.Add(p);
             // yalnızca sıradaki birkaç nokta sayılır: doğru sıra ve yön
             int end = Mathf.Min(_samples.Count, _next + LookAhead, _strokeEnd[StrokeOf(_next)]);
             int hit = -1;
@@ -296,8 +301,7 @@ namespace LofiBoya
             if (_done) return;
             StopAllCoroutines();
             _auto = false;
-            for (int i = _inkRoot.childCount - 1; i >= 0; i--) Destroy(_inkRoot.GetChild(i).gameObject);
-            _ink = 0;
+            _inkDots.Clear();
             _next = 0;
             foreach (var r in _road) r.color = RoadColor;
             RefreshMarks();

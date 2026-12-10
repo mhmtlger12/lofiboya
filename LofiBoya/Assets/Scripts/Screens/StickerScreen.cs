@@ -277,7 +277,7 @@ namespace LofiBoya
                 // beyaz "kesim" kenarı + gölge
                 var face = UIKit.Card(holder, "Paper", Color.white, 0.45f, 6f);
                 ((RectTransform)face.transform.parent).Stretch();
-                load = () => SaveSystem.LoadThumb(group + "_" + id) ?? Level.LoadThumb(group, id);
+                load = () => Level.LoadSavedOrDefaultThumb(group, id);
             }
             else
             {
@@ -322,7 +322,6 @@ namespace LofiBoya
                 {
                     Sfx.Pop();
                     Tween.Punch(holder, 0.18f, 0.4f);
-                    Speech.Say(Names.LevelTitle(id) + "!");
                 }
                 else
                 {

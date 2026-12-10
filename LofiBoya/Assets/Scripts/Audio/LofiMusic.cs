@@ -78,7 +78,9 @@ namespace LofiBoya
         readonly double _beat, _eighth, _bar;
         readonly System.Random _rng;
         long _n;
-        readonly double[] _padPhase = new double[8], _padFreq = new double[8];
+        readonly double[] _padPhase = new double[8], _padFreq = new double[8], _padTarget = new double[8];
+        int _cachedChord = -1;
+        double _bassFreq;
         double _lp1, _lp2, _hissLp, _crackle, _bassPhase, _kickPhase;
         double _pluckPhase, _pluckFreq, _pluckAmp, _pluckPan;
         // çanın tam sayı olmayan kısmi sesleri kendi fazlarında sarılır (ortak faz sarılınca her periyotta "tık" oluyordu)
@@ -112,7 +114,15 @@ namespace LofiBoya
         /// <summary>Parça baştan çalınacakken yumuşakça açılsın.</summary>
         public void Restart() => _fade = 0;
 
-        static double Mtof(int m) => 440.0 * Math.Pow(2, (m - 69) / 12.0);
+        // MIDI nota -> Hz tablosu: ses iş parçacığında her örnekte Math.Pow çağırmamak için bir kez hesaplanır
+        static readonly double[] MidiHz = BuildMidiHz();
+        static double[] BuildMidiHz()
+        {
+            var t = new double[128];
+            for (int m = 0; m < t.Length; m++) t[m] = 440.0 * Math.Pow(2, (m - 69) / 12.0);
+            return t;
+        }
+        static double Mtof(int m) => MidiHz[m < 0 ? 0 : m > 127 ? 127 : m];
         double Rand() => _rng.NextDouble();
 
         void OnRead(float[] data)
@@ -134,18 +144,26 @@ namespace LofiBoya
             int bar = (int)(t / _bar);
             int chordIdx = bar % _p.Chords.Length;
             var chord = _p.Chords[chordIdx];
+            // akor yalnızca ölçü başında değişir: hedef frekansları her örnekte değil, o an bir kez hesapla
+            if (chordIdx != _cachedChord)
+            {
+                _cachedChord = chordIdx;
+                for (int v = 0; v < 8; v++) _padTarget[v] = Mtof(chord[v % 4]) * (v < 4 ? 1.0 : 1.004);
+                _bassFreq = Mtof(_p.Roots[chordIdx]);
+            }
 
             // ---- Pad: 4 ses x 2 (hafif detune), akor değişince yumuşak glide ----
             double wow = 1.0 + 0.0025 * Math.Sin(2 * Math.PI * 0.45 * t) + 0.001 * Math.Sin(2 * Math.PI * 3.1 * t);
             double pad = 0;
             for (int v = 0; v < 8; v++)
             {
-                double target = Mtof(chord[v % 4]) * (v < 4 ? 1.0 : 1.004);
-                _padFreq[v] += (target - _padFreq[v]) * 0.0006;
+                _padFreq[v] += (_padTarget[v] - _padFreq[v]) * 0.0006;
                 _padPhase[v] += _padFreq[v] * wow * dt;
                 if (_padPhase[v] > 1) _padPhase[v] -= 1;
                 double ph = _padPhase[v] * 2 * Math.PI;
-                pad += Math.Sin(ph) + 0.22 * Math.Sin(2 * ph) + 0.08 * Math.Sin(3 * ph);
+                // sin(2x) = 2·sin·cos, sin(3x) = sin·(3 − 4·sin²): 3 trig yerine 2
+                double s = Math.Sin(ph), c = Math.Cos(ph);
+                pad += s + 0.22 * (2 * s * c) + 0.08 * (s * (3 - 4 * s * s));
             }
             double barPos = (t % _bar) / _bar;
             pad *= 0.028 * (0.75 + 0.25 * Math.Sin(2 * Math.PI * (barPos - 0.25)));
@@ -184,8 +202,7 @@ namespace LofiBoya
             _pluckAmp *= _p.Bell > 0.5f ? 0.99992 : 0.99988;
 
             // Bas
-            double bassF = Mtof(_p.Roots[chordIdx]);
-            _bassPhase += bassF * dt;
+            _bassPhase += _bassFreq * dt;
             if (_bassPhase > 1) _bassPhase -= 1;
             double beatPos = (t % (_beat * 2)) / (_beat * 2);
             double bass = Math.Sin(_bassPhase * 2 * Math.PI) * 0.09 * Math.Exp(-beatPos * 1.6);
@@ -264,7 +281,8 @@ namespace LofiBoya
                 _waveLp += (n3 - _waveLp) * 0.06;
                 _waveLp2 += (_waveLp - _waveLp2) * 0.01;
                 double cyc = (t / 7.5) % 1.0;
-                double swell = Math.Pow(Math.Sin(Math.PI * cyc), 3);
+                double sw = Math.Sin(Math.PI * cyc);
+                double swell = sw * sw * sw;
                 double w = (_waveLp - _waveLp2 * 0.6) * 0.22 * swell * _p.Waves;
                 waveL = w * (0.8 + 0.2 * Math.Sin(t * 0.3));
                 waveR = w * (0.8 - 0.2 * Math.Sin(t * 0.3));

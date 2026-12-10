@@ -209,10 +209,15 @@ namespace LofiBoya
             UIKit.ButtonText(guide).text = Loc.T("guide_btn");
             guide.onClick.AddListener(() => { close(); Guide(); });
 
+            // açık kaynak lisansları (OFL / MIT metinlerinin uygulamayla verilmesi zorunlu)
+            var lic = SettingButton(content, ref y);
+            UIKit.ButtonText(lic).text = Loc.T("licenses_btn");
+            lic.onClick.AddListener(() => { close(); Licenses(); });
+
             // KVKK unutulma hakkı & ortak sınıf tableti sıfırlama
             var reset = SettingButton(content, ref y);
-            var resetFace = reset.transform.Find("Face")?.GetComponent<Image>();
-            if (resetFace != null) resetFace.color = Color.Lerp(Theme.Paper, Theme.Accent, 0.14f);
+            var resetFaceT = reset.transform.Find("Face");
+            if (resetFaceT != null && resetFaceT.TryGetComponent<Image>(out var resetFace)) resetFace.color = Color.Lerp(Theme.Paper, Theme.Accent, 0.14f);
             UIKit.ButtonText(reset).text = Loc.T("reset_data_btn");
             reset.onClick.AddListener(() =>
                 Popup.Confirm(Loc.T("reset_data_q"), Loc.T("reset_data_msg"), Loc.T("reset_data_yes"), Loc.T("clear_no"), true, () =>
@@ -245,8 +250,43 @@ namespace LofiBoya
 
         static void Guide()
         {
-            var (overlay, card, close) = Panel(900, 1480);
-            var t = UIKit.Label(card.transform, Loc.T("guide_title"), 54, Theme.Text, TextAnchor.MiddleCenter, FontStyle.Bold);
+            var (_, card, close) = Panel(900, 1480);
+            var content = ScrollPage(card, Loc.T("guide_title"), () => { close(); Settings(); });
+            var body = UIKit.Label(content, Loc.T("guide_body"), 34, Theme.Text, TextAnchor.UpperLeft);
+            body.horizontalOverflow = HorizontalWrapMode.Wrap;
+            body.verticalOverflow = VerticalWrapMode.Overflow;
+            body.lineSpacing = 1.18f;
+        }
+
+        /// <summary>Açık kaynak lisansları (OFL yazı tipleri, MIT GrabFold / Fluent Emoji): Resources/licenses.txt.</summary>
+        static void Licenses()
+        {
+            var (_, card, close) = Panel(900, 1480);
+            var content = ScrollPage(card, Loc.T("licenses_title"), () => { close(); Settings(); });
+            var ta = Resources.Load<TextAsset>("licenses");
+            string all = ta != null ? ta.text.Replace("\r", "") : "";
+            if (ta != null) Resources.UnloadAsset(ta);
+            // bölüm bölüm ayrı metin: tek Text'te ~16 bin harf sınırı (65 bin köşe) aşılmasın
+            foreach (var block in all.Split(new[] { "\n== " }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                // LocText değil düz Text: lisans metni İngilizce kalmalı, Arapça arayüzde sağdan sola çevrilmesin
+                var rt = UIKit.Node("License", content);
+                var txt = rt.gameObject.AddComponent<Text>();
+                txt.font = Theme.Font;
+                txt.text = block.StartsWith("== ") ? block : "== " + block;
+                txt.fontSize = 22;
+                txt.color = Theme.Text;
+                txt.alignment = TextAnchor.UpperLeft;
+                txt.horizontalOverflow = HorizontalWrapMode.Wrap;
+                txt.verticalOverflow = VerticalWrapMode.Overflow;
+                txt.raycastTarget = false;
+            }
+        }
+
+        /// <summary>Başlık + kaydırılabilir dikey içerik + Tamam düğmesi (rehber ve lisans sayfaları).</summary>
+        static RectTransform ScrollPage(Image card, string title, Action onOk)
+        {
+            var t = UIKit.Label(card.transform, title, 54, Theme.Text, TextAnchor.MiddleCenter, FontStyle.Bold);
             t.rectTransform.Band(true, 100, 36, 40);
             t.resizeTextForBestFit = true;
             t.resizeTextMinSize = 34;
@@ -274,17 +314,15 @@ namespace LofiBoya
             vl.childForceExpandHeight = false;
             content.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
             sr.content = content;
+            // içerik bu karede doldurulup yerleşim sonra hesaplanır: sayfa metnin ortasından değil başından açılsın
+            Tween.Delay(0f, () => { if (sr != null) { Canvas.ForceUpdateCanvases(); sr.verticalNormalizedPosition = 1f; } });
 
-            var body = UIKit.Label(content, Loc.T("guide_body"), 34, Theme.Text, TextAnchor.UpperLeft);
-            body.horizontalOverflow = HorizontalWrapMode.Wrap;
-            body.verticalOverflow = VerticalWrapMode.Overflow;
-            body.lineSpacing = 1.18f;
-
-            var ok = UIKit.Button(card.transform, Loc.T("ok"), Theme.AccentButton, Color.white, 50, () => { close(); Settings(); });
+            var ok = UIKit.Button(card.transform, Loc.T("ok"), Theme.AccentButton, Color.white, 50, onOk);
             var ort = (RectTransform)ok.transform;
             ort.anchorMin = ort.anchorMax = new Vector2(0.5f, 0);
             ort.sizeDelta = new Vector2(360, 124);
             ort.anchoredPosition = new Vector2(0, 98);
+            return content;
         }
 
         static void Accessibility()

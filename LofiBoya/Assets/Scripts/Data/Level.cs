@@ -48,6 +48,13 @@ namespace LofiBoya
 
         public static LevelGroup GetGroup(string name) => Index.groups.Find(g => g.name == name) ?? new LevelGroup { name = name };
 
+        /// <summary>Çocuğun boyadığı hâlin küçük resmi; hiç boyanmadıysa sayfanın kendi küçük resmi.</summary>
+        public static Texture2D LoadSavedOrDefaultThumb(string group, string id)
+        {
+            var t = SaveSystem.LoadThumb(group + "_" + id);
+            return t != null ? t : LoadThumb(group, id);   // ?? değil: Unity nesnesi
+        }
+
         public static Texture2D LoadThumb(string group, string id)
         {
             var ta = Resources.Load<TextAsset>($"Levels/{group}/{id}/thumb");

@@ -17,6 +17,10 @@ namespace LofiBoya
         readonly Dictionary<string, (RawImage art, GameObject wait)> _slots = new();
         static Texture2D _wood;
         static Filter _filter;   // ekrana dönünce seçili raf hatırlansın
+
+        /// <summary>Editörde hızlı Play: her oturum tüm raflarla başlasın (telefondaki gibi).</summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() => _filter = Filter.All;
         ScrollRect _scroll;
         RectTransform _content;
         GridLayoutGroup _grid;

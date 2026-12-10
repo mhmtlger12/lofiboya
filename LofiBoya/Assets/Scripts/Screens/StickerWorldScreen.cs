@@ -34,7 +34,7 @@ namespace LofiBoya
         int _sceneIndex, _tab;
         readonly List<Image> _tabFaces = new();
         Sticker _selected;
-        bool _capturing;
+        bool _capturing, _saving;
         SavedSticker _lastRemoved;   // "geri al" ile geri gelecek son kaldırılan çıkartma
         RectTransform _undoBtn;
 
@@ -484,7 +484,7 @@ namespace LofiBoya
         /// <summary>Sahnenin fotoğrafı galeriye (seçim çerçevesi ve araç çubuğu görünmeden).</summary>
         IEnumerator SavePhoto()
         {
-            if (_capturing) yield break;
+            if (_capturing || _saving) yield break;
             _capturing = true;
             var keep = _selected;
             Select(null);
@@ -501,20 +501,35 @@ namespace LofiBoya
             crop.SetPixels(shot.GetPixels(x0, y0, x1 - x0, y1 - y0));
             crop.Apply();
             Destroy(shot);
-            string msg = PhotoSaver.Save(crop, "sahne");
-            Destroy(crop);
             _capturing = false;
             UpdateHint();
             if (keep != null) Select(keep);
-            Popup.Toast(msg);
-            Sfx.Star();
-            Haptics.Medium();
+            // iOS'ta sonuç izin penceresinden sonra gelir: o zamana kadar yeni çekim başlamasın
+            _saving = true;
+            PhotoSaver.Save(crop, "sahne", res =>
+            {
+                if (this != null) _saving = false;
+                Popup.Toast(res.Message);
+                if (!res.Ok) return;   // kaydedilemedi: başarı sesi çalma
+                Sfx.Star();
+                Haptics.Medium();
+            });
+            Destroy(crop);   // PNG baytları Save içinde hemen alındı
         }
 
         public bool OnBack()
         {
             if (BackTo != null) BackTo(); else App.I.ShowWelcome();
             return true;
+        }
+
+        // Mobilde arka plandaki uygulama haber vermeden kapatılabilir (OnDestroy çalışmaz):
+        // sahne arka plana geçerken diske yazılsın, yoksa çocuğun kurduğu sahne kaybolur.
+        void OnApplicationPause(bool paused)
+        {
+            if (!paused) return;
+            Save();
+            PlayerPrefs.Save();
         }
 
         void OnDestroy()

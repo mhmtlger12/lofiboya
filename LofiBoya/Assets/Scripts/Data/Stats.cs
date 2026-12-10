@@ -137,7 +137,15 @@ namespace LofiBoya
             PlayerPrefs.Save();
         }
 
-        void OnApplicationPause(bool paused) { if (paused) Flush(); }
-        void OnApplicationQuit() => Flush();
+        // Arka plana geçerken geçen süre 1 sn'den az olsa bile diske yaz: Flush o durumda kaydetmeden döner ve
+        // bellekte bekleyen öğrenme cevapları, yıldız işaretleri, seçilen parça gibi PlayerPrefs değerleri kaybolurdu.
+        void OnApplicationPause(bool paused)
+        {
+            if (!paused) return;
+            Flush();
+            PlayerPrefs.Save();
+        }
+
+        void OnApplicationQuit() { Flush(); PlayerPrefs.Save(); }
     }
 }

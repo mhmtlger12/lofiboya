@@ -15,6 +15,10 @@ namespace LofiBoya
         static float _nextCheck = -1f;
         static bool _system;
 
+        /// <summary>Editörde hızlı Play: Time.unscaledTime sıfırdan başlar, eski "sonraki kontrol" zamanı kalmasın.</summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() { _nextCheck = -1f; _system = false; }
+
         public static bool Reduced => SaveSystem.CalmMode || SystemReduced;
 
         /// <summary>Android: Ayarlar > Erişilebilirlik > Animasyonları kaldır (animator süre ölçeği 0). 2 sn'de bir okunur.</summary>

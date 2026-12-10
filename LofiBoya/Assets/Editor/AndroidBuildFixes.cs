@@ -38,11 +38,50 @@ namespace LofiBoya.EditorTools
             {
                 var rel = "/" + Path.GetRelativePath(root, manifest).Replace('\\', '/');
                 if (rel.Contains("/build/")) continue;
-                MakeOptional(manifest, rel.StartsWith("/launcher/"), "android.hardware.screen.portrait");
+                bool isLauncher = rel.StartsWith("/launcher/");
+                MakeOptional(manifest, isLauncher, "android.hardware.screen.portrait");
+                if (isLauncher) RemovePermission(manifest, "android.permission.INTERNET");
             }
         }
 
         const string AndroidNs = "http://schemas.android.com/apk/res/android";
+        const string ToolsNs = "http://schemas.android.com/tools";
+
+        /// <summary>
+        /// Uygulama tamamen çevrimdışı: Unity kütüphanesinin eklediği izni manifest birleştirmede sil.
+        /// Launcher manifestine tools:node="remove" eklenir -> tüm alt modüllerden gelen aynı izin düşer.
+        /// </summary>
+        static void RemovePermission(string file, string permission)
+        {
+            var doc = new XmlDocument { PreserveWhitespace = true };
+            doc.Load(file);
+            var manifest = doc.DocumentElement;
+            if (manifest == null || manifest.Name != "manifest") return;
+
+            XmlElement entry = null;
+            foreach (XmlNode n in manifest.ChildNodes)
+            {
+                if (n is XmlElement e && e.Name == "uses-permission" &&
+                    e.GetAttribute("name", AndroidNs) == permission) { entry = e; break; }
+            }
+            if (entry != null && entry.GetAttribute("node", ToolsNs) == "remove") return;
+
+            if (manifest.GetAttribute("xmlns:tools") != ToolsNs)
+                manifest.SetAttribute("xmlns:tools", ToolsNs);
+
+            if (entry == null)
+            {
+                entry = doc.CreateElement("uses-permission");
+                SetAndroid(doc, entry, "name", permission);
+                manifest.AppendChild(entry);
+            }
+            var node = doc.CreateAttribute("tools", "node", ToolsNs);
+            node.Value = "remove";
+            entry.Attributes.SetNamedItem(node);
+
+            using (var w = new StreamWriter(file, false, new System.Text.UTF8Encoding(false))) doc.Save(w);
+            Debug.Log($"[LofiBoya] {permission} -> tools:node=remove (launcher)");
+        }
 
         static void SetAndroid(XmlDocument doc, XmlElement e, string name, string value)
         {

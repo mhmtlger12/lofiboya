@@ -272,7 +272,6 @@ namespace LofiBoya
                 Shuffle(picks);
                 var cat = Categories[c].cat;
                 _prompt.text = Loc.T("cls_" + cat);
-                _promptVoice = _prompt.text;
                 _wantKey = null;
                 PictureOptions(picks, target, Loc.T("cls_yes_" + cat, Names.Cap(_animals[target].name)));
                 return true;
@@ -304,7 +303,6 @@ namespace LofiBoya
             _prompt.text = Loc.T("act_q" + q);
             _prompt.resizeTextMinSize = 36;
             _prompt.resizeTextMaxSize = 60;
-            _promptVoice = _prompt.text;
 
             var m = Mascot.Create(_area, 300, false);
             m.SetMood(mood);
@@ -550,7 +548,7 @@ namespace LofiBoya
             var card = UIKit.Card(_area, "Pic", Color.white, 0.5f, 6f);
             var crt = (RectTransform)card.transform.parent;
             crt.Place(new Vector2(0.5f, 0.5f), new Vector2(0, 200), new Vector2(460, 460));
-            var tex = SaveSystem.LoadThumb(e.g + "_" + e.id) ?? Level.LoadThumb(e.g, e.id);
+            var tex = Level.LoadSavedOrDefaultThumb(e.g, e.id);
             if (tex != null)
             {
                 _textures.Add(tex);
